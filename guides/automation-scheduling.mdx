@@ -1,0 +1,216 @@
+---
+title: "Scheduling and automating InstaPy sessions on any OS"
+description: "Learn how to schedule InstaPy with cron, Windows Task Scheduler, or the schedule library to run your automation reliably on any OS."
+keywords: ["schedule", "cron", "automate", "task scheduler", "headless", "smart_run"]
+---
+
+InstaPy is most effective when it runs on a regular, predictable schedule. This page covers every method available to automate InstaPy — from cron jobs on Linux and macOS, to Windows Task Scheduler, to the Python `schedule` library — along with best practices for running sessions in the background and keeping them running 24/7.
+
+## The `smart_run()` context manager
+
+Before setting up any scheduler, wrap your session in `smart_run()`. This context manager handles session startup, catches errors gracefully, and always runs the session's `end()` cleanup — even if an exception occurs mid-run.
+
+```python quickstart.py
+from instapy import InstaPy, smart_run, set_workspace
+
+set_workspace(path=None)
+
+session = InstaPy(username="your_username", password="your_password")
+
+with smart_run(session):
+    session.like_by_tags(["photography"], amount=20)
+```
+
+<Note>
+  Without `smart_run()`, an unhandled exception will leave your session open and skip cleanup. Always use it when automating unattended runs.
+</Note>
+
+## Running in the background
+
+Pass `headless_browser=True` to the `InstaPy` constructor, or use the `--headless-browser` CLI flag, to run without opening a visible browser window. This is required for servers and recommended for any scheduled run.
+
+<CodeGroup>
+
+```python constructor
+session = InstaPy(
+    username="your_username",
+    password="your_password",
+    headless_browser=True,
+)
+```
+
+```bash CLI flag
+python quickstart.py --headless-browser
+# short form
+python quickstart.py -hb
+```
+
+</CodeGroup>
+
+## Scheduling methods
+
+<Tabs>
+  <Tab title="cron (Linux/Mac)">
+
+    `cron` is the standard Unix job scheduler. Open your crontab with `crontab -e` and add an entry.
+
+    The example below runs your script every 4 hours at 45 minutes past the hour:
+
+    ```cron
+    # Edit or create a crontab
+    crontab -e
+
+    # Run InstaPy every 4 hours
+    # cd into your InstaPy folder, then execute quickstart.py
+    # Adjust the paths to match your environment
+    45 */4 * * * cd /home/user/InstaPy && /usr/bin/python ./quickstart.py
+    ```
+
+    <Tip>
+      Use `which python` (or `which python3`) to find the correct Python binary path before adding a cron entry.
+    </Tip>
+
+    **Cron expression reference**
+
+    | Field   | Value     | Meaning                    |
+    | ------- | --------- | -------------------------- |
+    | Minute  | `45`      | At minute 45               |
+    | Hour    | `*/4`     | Every 4 hours              |
+    | Day     | `*`       | Every day                  |
+    | Month   | `*`       | Every month                |
+    | Weekday | `*`       | Every day of the week      |
+
+  </Tab>
+  <Tab title="Windows Task Scheduler">
+
+    Windows Task Scheduler lets you trigger InstaPy on a time interval, at login, or when the computer is idle.
+
+    <Steps>
+      <Step title="Open Windows Task Scheduler">
+        Press **Win + S**, search for **Task Scheduler**, and open it.
+      </Step>
+      <Step title="Create a basic task">
+        In the right panel, click **Create Basic Task**.
+      </Step>
+      <Step title="Name your task">
+        Fill out the **Name** and **Description** fields as desired, then click **Next**.
+      </Step>
+      <Step title="Set the trigger">
+        On the **Trigger** screen, select how frequently to run (e.g., **Daily**), then click **Next**. You can modify the frequency later.
+      </Step>
+      <Step title="Configure daily timing">
+        On the **Daily** screen, set your preferred start time, then click **Next**.
+      </Step>
+      <Step title="Select the action">
+        On the **Action** screen, select **Start a program**, then click **Next**.
+      </Step>
+      <Step title="Set the program path">
+        In the **Program/script** field, enter the full path to your Python executable. If you are unsure of the path, see [how to find Python path on Windows](https://stackoverflow.com/questions/647515/how-can-i-get-python-path-under-windows).
+      </Step>
+      <Step title="Add arguments">
+        In the **Add arguments** field, enter the path to your InstaPy script. For example:
+        ```
+        C:\Users\USER_NAME\Documents\GitHub\InstaPy\quickstart.py
+        ```
+      </Step>
+      <Step title="Set the start-in directory">
+        In the **Start in** field, enter your InstaPy install location. For example:
+        ```
+        C:\Users\USER_NAME\Documents\GitHub\InstaPy\
+        ```
+        Then click **Next**.
+      </Step>
+      <Step title="Finish">
+        Review the summary and click **Finish** to create the task.
+      </Step>
+    </Steps>
+
+  </Tab>
+  <Tab title="schedule library">
+
+    The `schedule` library is a pure-Python in-process scheduler with a human-friendly API. It is ideal when you want to run multiple sessions at different times from a single long-running script.
+
+    **Install the library:**
+
+    ```bash
+    pip install schedule
+    ```
+
+    **Full example from the InstaPy source:**
+
+    ```python quickstart.py
+    from instapy import InstaPy
+    from instapy import smart_run
+    from instapy import set_workspace
+    import schedule
+    import time
+
+    # Your login credentials
+    insta_username = ''
+    insta_password = ''
+
+    # Path to your workspace
+    set_workspace(path=None)
+
+    def job():
+        session = InstaPy(username=insta_username, password=insta_password)
+        with smart_run(session):
+            session.set_do_comment(enabled=True, percentage=20)
+            session.set_comments(['Well done!'])
+            session.set_do_follow(enabled=True, percentage=5, times=2)
+            session.like_by_tags(['love'], amount=100, media='Photo')
+
+    # Schedule the job to run twice a day
+    schedule.every().day.at("6:35").do(job)
+    schedule.every().day.at("16:22").do(job)
+
+    # Keep the script running; check for pending jobs every 10 seconds
+    while True:
+        schedule.run_pending()
+        time.sleep(10)
+    ```
+
+    The `while True` loop keeps the process alive. `schedule.run_pending()` executes any jobs whose scheduled time has passed. The `time.sleep(10)` interval controls how often the scheduler checks — 10 seconds is a reasonable default.
+
+    <Tip>
+      Add `headless_browser=True` to the `InstaPy()` constructor when running with the `schedule` library so no browser window appears.
+    </Tip>
+
+  </Tab>
+</Tabs>
+
+## Running 24/7 on a server
+
+When deploying InstaPy on a remote server (for example, a DigitalOcean droplet), keep these points in mind:
+
+- Always use `headless_browser=True` — there is no display on a headless server.
+- Use a process manager such as `systemd` or `supervisor` to restart the process if it crashes.
+- Do not run sessions continuously without breaks. Instagram monitors unusual activity patterns. Schedule sessions with gaps between them rather than running a tight loop.
+- Keep your server's timezone in sync with the schedule you intend to use.
+
+<Warning>
+  Running automation 24/7 without any pause is one of the fastest ways to trigger Instagram action blocks. Build rest periods into your schedule and use the [Quota Supervisor](/configuration/quota-supervisor) to cap daily action totals.
+</Warning>
+
+## Monitoring with Telegram
+
+You can integrate Telegram to receive notifications about your scheduled sessions and control them remotely. The community-maintained [Telegram-InstaPy-Scheduling](https://github.com/Tkd-Alex/Telegram-InstaPy-Scheduling) extension provides this functionality.
+
+For setup instructions, see the [Telegram integration guide](/integrations/telegram).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Avoiding bans" icon="shield" href="/guides/avoiding-bans">
+    Configure safe limits to protect your account during automated runs
+  </Card>
+  <Card title="Quota Supervisor" icon="gauge" href="/configuration/quota-supervisor">
+    Set hard caps on hourly and daily action counts
+  </Card>
+  <Card title="Telegram integration" icon="paper-plane" href="/integrations/telegram">
+    Monitor and control sessions remotely via a Telegram bot
+  </Card>
+  <Card title="Workspace" icon="folder" href="/guides/workspace">
+    Understand where InstaPy stores logs, databases, and assets
+  </Card>
+</CardGroup>

@@ -1,80 +1,249 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with InstaPy in under 5 minutes"
+description: "Write and run your first InstaPy automation script. Covers the InstaPy constructor, smart_run context manager, set_workspace, and running with CLI flags."
+keywords: ["instapy quickstart", "instagram bot python", "instapy example", "smart_run", "set_workspace"]
 ---
 
-## Get started in three steps
+This page walks you through writing and running your first InstaPy script. You will install InstaPy, create a quickstart script using the real API, and run it from your terminal. Before starting, make sure you have completed [installation](/installation).
 
-Get your documentation site running locally and make your first customization.
+## The minimal quickstart script
 
-### Step 1: Set up your local environment
+The following script is the canonical starting point taken directly from the InstaPy repository. It logs in, excludes a few users from interaction, and likes 10 posts tagged `natgeo`.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+```python quickstart.py
+""" Quickstart script for InstaPy usage """
 
-### Step 2: Deploy your changes
+# imports
+from instapy import InstaPy
+from instapy import smart_run
+from instapy import set_workspace
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+# set workspace folder at desired location (default is at your home folder)
+set_workspace(path=None)
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+# get an InstaPy session!
+session = InstaPy()
 
-### Step 3: Go live
+with smart_run(session):
+    # general settings
+    session.set_dont_include(["friend1", "friend2", "friend3"])
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    # activity
+    session.like_by_tags(["natgeo"], amount=10)
+```
+
+<Note>
+  When you call `InstaPy()` without arguments, it reads your credentials from the `INSTA_USER` and `INSTA_PW` environment variables, or you can pass them via CLI flags (see below).
+</Note>
+
+## Steps to run your first session
+
+<Steps>
+  <Step title="Install InstaPy">
+    If you haven't installed InstaPy yet, install it from PyPI:
+
+    ```bash
+    pip install instapy
+    ```
+
+    See the [installation guide](/installation) for virtual environment setup and GeckoDriver requirements.
+  </Step>
+
+  <Step title="Create your quickstart script">
+    Create a file named `quickstart.py` and paste in the script above. Replace the values in `set_dont_include` with actual account usernames you want to protect from being followed or unfollowed.
+  </Step>
+
+  <Step title="Set your credentials">
+    Pass your Instagram username and password directly in the constructor, or use environment variables (recommended):
+
+    <CodeGroup>
+
+    ```python constructor arguments
+    session = InstaPy(username="your_username", password="your_password")
+    ```
+
+    ```bash environment variables
+    export INSTA_USER="your_username"
+    export INSTA_PW="your_password"
+    ```
+
+    </CodeGroup>
+
+    <Tip>
+      Using environment variables keeps credentials out of your script files. InstaPy checks `INSTA_USER` and `INSTA_PW` automatically — they take priority over values passed to the constructor.
+    </Tip>
+  </Step>
+
+  <Step title="Run the script">
+    Execute the script from your terminal:
+
+    ```bash
+    python quickstart.py
+    ```
+
+    InstaPy opens a Firefox browser window, logs in to Instagram, and begins the configured actions. You will see log output in your terminal.
+
+    To run in the background without a visible browser window, pass the `--headless-browser` flag:
+
+    ```bash
+    python quickstart.py --headless-browser
+    ```
+  </Step>
+</Steps>
+
+## The InstaPy constructor
+
+`InstaPy()` accepts a number of parameters that control session behavior. The most commonly used ones are documented below.
+
+<ParamField path="username" type="string">
+  Your Instagram username. Overridden by the `INSTA_USER` environment variable or the `-u` / `--username` CLI flag.
+</ParamField>
+
+<ParamField path="password" type="string">
+  Your Instagram password. Overridden by the `INSTA_PW` environment variable or the `-p` / `--password` CLI flag.
+</ParamField>
+
+<ParamField path="headless_browser" type="boolean" default="False">
+  Run Firefox in headless mode (no visible window). Also settable via the `--headless-browser` CLI flag.
+</ParamField>
+
+<ParamField path="page_delay" type="integer" default="25">
+  Implicit wait time in seconds for page loads. Increase on slow connections. Also settable via `--page-delay`.
+</ParamField>
+
+<ParamField path="disable_image_load" type="boolean" default="False">
+  Disable loading images and videos in the browser. Reduces bandwidth significantly. Also settable via `--disable-image-load`.
+</ParamField>
+
+<ParamField path="geckodriver_path" type="string">
+  Absolute path to a specific GeckoDriver binary. By default InstaPy downloads the latest GeckoDriver automatically.
+</ParamField>
+
+<ParamField path="proxy_address" type="string">
+  Proxy server address. Use with `proxy_port`. Also settable via `--proxy-address`.
+</ParamField>
+
+<ParamField path="proxy_port" type="string">
+  Proxy server port. Also settable via `--proxy-port`.
+</ParamField>
+
+<ParamField path="split_db" type="boolean" default="False">
+  Store activity data in a per-account SQLite database instead of a shared one. Useful when running multiple accounts. Also settable via the `-sdb` CLI flag.
+</ParamField>
+
+<ParamField path="multi_logs" type="boolean" default="True">
+  Write logs to separate files per session.
+</ParamField>
+
+## The `smart_run` context manager
+
+`smart_run` wraps your session in a `with` block. When the block exits — whether normally or due to an exception — `smart_run` closes the browser and saves session statistics cleanly. Always use it instead of calling `session.end()` manually.
+
+```python
+from instapy import InstaPy, smart_run, set_workspace
+
+set_workspace(path=None)
+session = InstaPy(username="your_username", password="your_password")
+
+with smart_run(session):
+    session.like_by_tags(["photography"], amount=20)
+# Browser is closed and stats are saved here, even if an error occurred above
+```
+
+## Setting the workspace
+
+`set_workspace()` controls where InstaPy stores its data files: logs, the SQLite database, and assets. Call it **before** instantiating `InstaPy`.
+
+```python
+from instapy import set_workspace
+
+# Use the default: ~/InstaPy/
+set_workspace(path=None)
+
+# Use a custom path — the folder name must contain "InstaPy" (case-insensitive)
+set_workspace(path="/home/myuser/bots/InstaPy/")
+```
+
+If you do not call `set_workspace`, InstaPy creates an `InstaPy` folder in your home directory automatically.
+
+<Note>
+  You can also set the `INSTAPY_WORKSPACE` environment variable to a path to permanently configure the workspace without calling `set_workspace()` in every script.
+</Note>
+
+## A more complete example
+
+The following example adds follow behavior and excludes specific users — a realistic starting configuration:
+
+```python quickstart.py
+from instapy import InstaPy
+from instapy import smart_run
+from instapy import set_workspace
+
+set_workspace(path=None)
+
+session = InstaPy(username="your_username", password="your_password")
+
+with smart_run(session):
+    # Exclude specific users from any follow/unfollow actions
+    session.set_dont_include(["friend1", "friend2", "friend3"])
+
+    # Follow 10% of users whose posts are liked
+    session.set_do_follow(enabled=True, percentage=10, times=2)
+
+    # Like 10 posts tagged "natgeo"
+    session.like_by_tags(["natgeo"], amount=10)
+```
+
+## Running with CLI flags
+
+You can pass credentials and options from the command line rather than hardcoding them in your script. CLI arguments take priority over values in the script.
+
+```bash
+python quickstart.py --username your_username --password your_password
+```
+
+Short flags are also supported:
+
+```bash
+python quickstart.py -u your_username -p your_password
+```
+
+Run headlessly with image loading disabled to reduce bandwidth:
+
+```bash
+python quickstart.py -u your_username -p your_password --headless-browser --disable-image-load
+```
+
+Show all available flags:
+
+```bash
+python quickstart.py --help
+```
+
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--username` | `-u` | Instagram username |
+| `--password` | `-p` | Instagram password |
+| `--headless-browser` | `-hb` | Run browser without a visible window |
+| `--page-delay` | `-pd` | Implicit page load wait in seconds |
+| `--proxy-address` | `-pa` | Proxy server address |
+| `--proxy-port` | `-pp` | Proxy server port |
+| `--disable-image-load` | `-dil` | Disable image and video loading |
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Actions: liking" icon="heart" href="/actions/liking">
+    Like posts by hashtag, location, feed, or a specific user's profile
+  </Card>
+  <Card title="Actions: following" icon="user-plus" href="/actions/following">
+    Follow users discovered through tags, followers, and likers
+  </Card>
+  <Card title="Quota Supervisor" icon="shield-check" href="/configuration/quota-supervisor">
+    Set hourly and daily action limits to protect your account
+  </Card>
+  <Card title="Workspace" icon="folder" href="/guides/workspace">
+    Learn how InstaPy stores logs, databases, and assets
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

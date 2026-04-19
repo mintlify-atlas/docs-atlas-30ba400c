@@ -1,0 +1,135 @@
+---
+title: 'Deploy InstaPy Using Docker and a Remote WebDriver'
+description: 'Run InstaPy headlessly in Docker containers using a remote Selenium WebDriver session, ideal for cloud servers and automated deployments.'
+---
+
+InstaPy can run inside Docker containers, which is useful for headless server deployments, cloud environments, and situations where you want to isolate the browser from your Python process. This page covers how Docker fits into the InstaPy architecture and how to connect InstaPy to a remote Selenium session using `set_selenium_remote_session`.
+
+## Overview
+
+In a typical Docker setup, the browser (Firefox via Selenium) runs in one container and your InstaPy Python script runs in another (or directly on the host). InstaPy connects to the browser container through Selenium's remote WebDriver protocol.
+
+```
+┌─────────────────────┐        ┌──────────────────────────┐
+│  InstaPy script     │        │  Selenium / Browser       │
+│  (Python container) │───────▶│  (selenium/standalone-    │
+│                     │  HTTP  │   firefox container)      │
+└─────────────────────┘        └──────────────────────────┘
+```
+
+The full Docker setup — including `docker-compose` configuration, image selection, and environment variables — is maintained in the [instapy-docker repository](https://github.com/InstaPy/instapy-docker).
+
+<Note>
+  All Docker-specific setup files, Dockerfiles, and compose examples live in the separate [instapy-docker](https://github.com/InstaPy/instapy-docker) repository. This page covers the InstaPy API for connecting to a remote Selenium session.
+</Note>
+
+## Connecting to a remote WebDriver
+
+Use `set_selenium_remote_session` to point InstaPy at a Selenium server rather than launching a local browser.
+
+```python
+session.set_selenium_remote_session(
+    logger=logger,
+    selenium_url='http://localhost:4444/wd/hub'
+)
+```
+
+### Parameters
+
+<ParamField path="logger" type="object" required>
+  A logger instance used for initialization messages. Typically the logger already attached to your `InstaPy` session.
+</ParamField>
+
+<ParamField path="selenium_url" type="string" default='""'>
+  The URL of the remote Selenium server's WebDriver endpoint. For a standard Selenium standalone container this is `http://<host>:4444/wd/hub`.
+</ParamField>
+
+<ParamField path="selenium_driver" type="object">
+  An already-instantiated Selenium WebDriver object. When provided, InstaPy uses it directly instead of creating a new remote connection. Use this if you need full control over driver options before passing it to InstaPy.
+</ParamField>
+
+## Typical workflow
+
+<Steps>
+  <Step title="Start the Docker services">
+    Using the configuration from [instapy-docker](https://github.com/InstaPy/instapy-docker), bring up the browser and any supporting containers:
+
+    ```bash
+    docker-compose up -d
+    ```
+  </Step>
+  <Step title="Connect InstaPy to the remote session">
+    In your quickstart script, call `set_selenium_remote_session` before `login()`:
+
+    ```python
+    from instapy import InstaPy
+    import logging
+
+    logger = logging.getLogger()
+
+    session = InstaPy(
+        username='my_instagram_user',
+        password='my_instagram_pass',
+        headless_browser=True
+    )
+
+    session.set_selenium_remote_session(
+        logger=logger,
+        selenium_url='http://selenium:4444/wd/hub'
+    )
+
+    session.login()
+    session.like_by_tags(['photography'], amount=30)
+    session.end()
+    ```
+  </Step>
+  <Step title="Run the script inside the container">
+    Execute your script in the InstaPy container (or from the host if the Selenium port is exposed):
+
+    ```bash
+    docker-compose run instapy python quickstart.py
+    ```
+  </Step>
+</Steps>
+
+## Providing your own WebDriver instance
+
+If you need to configure browser options (such as custom capabilities or logging preferences) before handing the driver to InstaPy, create the driver yourself and pass it via `selenium_driver`:
+
+```python
+from selenium import webdriver
+from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
+
+custom_driver = webdriver.Remote(
+    command_executor='http://selenium:4444/wd/hub',
+    desired_capabilities=DesiredCapabilities.FIREFOX
+)
+
+session.set_selenium_remote_session(
+    logger=logger,
+    selenium_driver=custom_driver
+)
+```
+
+When `selenium_driver` is provided, `selenium_url` is ignored.
+
+## Use cases
+
+<CardGroup cols={2}>
+  <Card title="Headless server" icon="server">
+    Run InstaPy on a VPS or cloud instance without a display. The browser runs fully headless inside the Selenium container.
+  </Card>
+  <Card title="Cloud deployment" icon="cloud">
+    Deploy InstaPy to platforms like DigitalOcean, AWS, or Google Cloud. Docker makes the environment reproducible and easy to update.
+  </Card>
+  <Card title="Multiple accounts" icon="users">
+    Spin up multiple InstaPy containers, each connected to its own browser container, to manage several accounts in parallel.
+  </Card>
+  <Card title="Isolated environments" icon="lock">
+    Keep browser state, cookies, and profile data inside containers for clean separation between sessions and accounts.
+  </Card>
+</CardGroup>
+
+## Further reading
+
+For the complete Docker setup including compose files, environment variable configuration, and image tags, visit the [instapy-docker repository on GitHub](https://github.com/InstaPy/instapy-docker).

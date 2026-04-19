@@ -1,0 +1,173 @@
+---
+title: "Contributing to InstaPy: setup and guidelines"
+description: "How to set up a local InstaPy development environment, run tests, submit issues, and open pull requests as a contributor to the project."
+keywords: ["contributing", "development", "pull request", "tox", "virtual environment", "open source", "discord"]
+---
+
+InstaPy is an open-source project and welcomes contributions from the community. This page covers how to set up your development environment, understand the project structure, run the test suite, and submit issues or pull requests.
+
+## Code of Conduct
+
+All contributors are expected to follow the [Contributor Covenant Code of Conduct](https://github.com/timgrossmann/InstaPy/blob/master/CODE_OF_CONDUCT.md). In summary:
+
+- Use welcoming and inclusive language
+- Be respectful of differing viewpoints and experiences
+- Accept constructive criticism gracefully
+- Focus on what is best for the community
+- Show empathy towards other community members
+
+Unacceptable behavior — including harassment, personal attacks, or publishing others' private information — may be reported to contact.timgrossmann@gmail.com. Project maintainers will investigate and respond appropriately.
+
+## Setting up the development environment
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the InstaPy repository to your local machine:
+
+    ```bash
+    git clone https://github.com/timgrossmann/InstaPy.git
+    cd InstaPy
+    ```
+  </Step>
+  <Step title="Create a virtual environment">
+    It is strongly recommended to install InstaPy inside a virtual environment so your system Python is not affected.
+
+    <Tabs>
+      <Tab title="Mac / Linux">
+        ```bash
+        python3 -m venv venv
+        source venv/bin/activate
+        ```
+      </Tab>
+      <Tab title="Windows">
+        ```bash
+        python3 -m venv venv
+        venv\Scripts\activate.bat
+        ```
+      </Tab>
+    </Tabs>
+
+    To verify the virtual environment is active, run `which python` (Mac/Linux) or `where python` (Windows). The path should point inside the `venv/` directory.
+
+    Run `deactivate` to exit the virtual environment when you are done.
+  </Step>
+  <Step title="Install in editable mode">
+    Install the local `instapy` package in editable mode using pip:
+
+    ```bash
+    pip install -e .
+    ```
+
+    The `-e` flag creates an editable install: pip links the package to your local source directory rather than copying it. This means any edits you make to files under `instapy/` take effect immediately without reinstalling.
+  </Step>
+</Steps>
+
+## Project structure
+
+```
+InstaPy/
+├── instapy/              # Main Python package
+│   ├── instapy.py        # Core InstaPy class
+│   ├── file_manager.py   # Workspace management
+│   ├── settings.py       # Global settings and constants
+│   ├── util.py           # Utility functions including parse_cli_args()
+│   └── ...               # Other modules (actions, filters, integrations)
+├── docs/                 # Source markdown documentation
+├── quickstart.py         # Example quickstart script
+├── quickstart_templates/ # Community quickstart templates
+├── tests/                # Test suite
+├── setup.py              # Package installation config
+└── tox.ini               # Tox test configuration
+```
+
+### Quickstart templates
+
+The `quickstart_templates/` folder contains working configuration examples shared by the community. They demonstrate different features and usage patterns. To use one, copy the desired file next to your `quickstart.py`, adjust the username, tags, and any user lists, and run it with Python.
+
+## Running the tests
+
+InstaPy uses [tox](https://tox.wiki/) to manage test environments. Install it and run the suite:
+
+```bash
+pip install tox
+tox
+```
+
+`tox` reads `tox.ini` at the project root and runs tests in an isolated environment. You can also run tests directly with pytest if you prefer:
+
+```bash
+pip install pytest
+pytest tests/
+```
+
+## Submitting issues
+
+Before opening a new issue:
+
+1. **Search existing issues** at [github.com/timgrossmann/InstaPy/issues](https://github.com/timgrossmann/InstaPy/issues) to check whether it has already been reported or resolved.
+2. **Ask on Discord** first if you are unsure whether something is a bug or a configuration problem. The community can often resolve issues faster than the issue tracker.
+
+When creating a new issue, include:
+
+- Your Python version and operating system
+- The InstaPy version (`pip show instapy`)
+- The full traceback if an exception occurred
+- A minimal reproducible example
+
+## Pull request process
+
+<Steps>
+  <Step title="Fork the repository">
+    Fork [timgrossmann/InstaPy](https://github.com/timgrossmann/InstaPy) on GitHub and clone your fork locally.
+  </Step>
+  <Step title="Create a feature branch">
+    ```bash
+    git checkout -b my-feature-branch
+    ```
+    Work on your change in this branch.
+  </Step>
+  <Step title="Make your changes">
+    Edit the relevant files under `instapy/`. Keep changes focused — one logical change per pull request makes review easier.
+  </Step>
+  <Step title="Run the tests">
+    ```bash
+    tox
+    ```
+    Make sure all tests pass before submitting.
+  </Step>
+  <Step title="Open a pull request">
+    Push your branch to your fork and open a pull request against `timgrossmann/InstaPy`'s `master` branch. Include a clear description of what the change does and why.
+  </Step>
+</Steps>
+
+<Tip>
+  Small, focused pull requests with a clear description are much more likely to be reviewed and merged quickly than large, sprawling changes.
+</Tip>
+
+## Community
+
+<CardGroup cols={2}>
+  <Card title="Discord" icon="discord" href="https://discord.gg/FDETsht">
+    Join the InstaPy Discord for real-time help, feedback, and community discussion
+  </Card>
+  <Card title="GitHub issues" icon="circle-dot" href="https://github.com/timgrossmann/InstaPy/issues">
+    Report bugs, request features, and track known issues
+  </Card>
+  <Card title="GitHub repository" icon="github" href="https://github.com/timgrossmann/InstaPy">
+    Browse the source code, forks, and pull requests
+  </Card>
+  <Card title="Quickstart templates" icon="file-code" href="https://github.com/InstaPy/instapy-quickstart/tree/master/quickstart_templates">
+    Community-contributed quickstart examples to learn from
+  </Card>
+</CardGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workspace" icon="folder" href="/guides/workspace">
+    Understand the workspace folder structure for development setups
+  </Card>
+  <Card title="Automation scheduling" icon="calendar" href="/guides/automation-scheduling">
+    Schedule and automate your InstaPy sessions
+  </Card>
+</CardGroup>

@@ -1,97 +1,99 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "InstaPy: Automate Instagram with Python"
+description: "InstaPy is an open-source Python library that automates Instagram interactions — liking, commenting, following, and more — using Selenium."
 ---
 
-## Setting up
+InstaPy is an open-source Python library for automating Instagram interactions. Built on Selenium, it simulates human browser behavior to like posts, follow users, leave comments, watch stories, and manage your Instagram presence — all through a clean Python API.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get InstaPy running in minutes with your first automation script
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Installation" icon="download" href="/installation">
+    Install InstaPy via pip and set up your environment
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Actions" icon="bolt" href="/actions/liking">
+    Explore all available actions: liking, following, commenting, and more
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Configuration" icon="sliders" href="/configuration/session-settings">
+    Fine-tune session behavior, filters, and rate limits
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What InstaPy can do
 
-Everything you need to create world-class documentation.
+InstaPy gives you programmatic control over Instagram engagement. Use it to grow an account organically, run research experiments, or build custom automation workflows.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Like posts" icon="heart" href="/actions/liking">
+    Like by hashtag, location, feed, or specific users
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Follow users" icon="user-plus" href="/actions/following">
+    Follow by tags, user lists, followers, or likers
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Unfollow" icon="user-minus" href="/actions/unfollowing">
+    Unfollow non-followers, InstaPy-followed, or custom lists
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Comment" icon="comment" href="/actions/commenting">
+    Comment on posts with randomized, context-aware messages
   </Card>
-</Columns>
+  <Card title="Stories" icon="play" href="/actions/stories">
+    Watch stories by tag or from specific user lists
+  </Card>
+  <Card title="Interact" icon="arrows-rotate" href="/actions/interactions">
+    Deep-interact: visit profiles, like multiple posts, reply to comments
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Get started in 3 steps
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install InstaPy">
+    Install the package from PyPI using pip:
+    ```bash
+    pip install instapy
+    ```
+  </Step>
+  <Step title="Create your quickstart script">
+    Create a `quickstart.py` file with your automation logic:
+    ```python quickstart.py
+    from instapy import InstaPy, smart_run, set_workspace
+
+    set_workspace(path=None)
+
+    session = InstaPy(username="your_username", password="your_password")
+
+    with smart_run(session):
+        session.set_do_follow(enabled=True, percentage=10)
+        session.like_by_tags(["photography", "travel"], amount=20)
+    ```
+  </Step>
+  <Step title="Run your script">
+    Execute your script from the terminal:
+    ```bash
+    python quickstart.py
+    ```
+    InstaPy will open a browser window and start working through your configured actions.
+  </Step>
+</Steps>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Quota Supervisor" icon="shield-check" href="/configuration/quota-supervisor">
+    Set hourly and daily limits on every action type to stay within safe thresholds
+  </Card>
+  <Card title="User filters" icon="filter" href="/configuration/user-filters">
+    Skip private accounts, businesses, users without profile pictures, and more
+  </Card>
+  <Card title="Clarifai integration" icon="eye" href="/integrations/clarifai">
+    Use AI image recognition to filter posts by content before interacting
+  </Card>
+  <Card title="Telegram bot" icon="paper-plane" href="/integrations/telegram">
+    Control and monitor your InstaPy sessions remotely via Telegram
+  </Card>
+</CardGroup>
+
+<Warning>
+  InstaPy automates Instagram interactions. Excessive or misconfigured automation can result in temporary action blocks or permanent account bans. Always use the Quota Supervisor and read the [avoiding bans guide](/guides/avoiding-bans) before running long sessions.
+</Warning>

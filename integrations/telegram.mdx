@@ -1,0 +1,155 @@
+---
+title: 'Telegram Bot Integration for InstaPy Remote Control'
+description: 'Connect a Telegram bot to your InstaPy session to monitor progress, request live reports, and stop sessions remotely from your phone.'
+---
+
+InstaPy's Telegram integration lets you control and monitor a running InstaPy session from your Telegram app. Once connected, you can request live statistics, stop the session, and receive a final report — all without touching the machine running the script. This page covers prerequisites, setup, supported commands, and optional configuration.
+
+## Prerequisites
+
+Before using the Telegram integration you need:
+
+1. **A Telegram account** with a username set. Go to Settings → Profile → Username in the Telegram app.
+2. **A bot token** from [@BotFather](https://t.me/botfather) — start a chat with BotFather in Telegram, send `/newbot`, and follow the prompts to get your token.
+
+<Note>
+  The bot can only send you messages after you send it a `/start` command first. The bot stores your `chat_id` in `logs/telegram_chat_id.txt` after the first `/start` so it is remembered across sessions.
+</Note>
+
+## Basic setup
+
+```python
+from instapy.plugins import InstaPyTelegramBot
+
+session = InstaPy(
+    username=insta_username,
+    password=insta_password,
+)
+
+telegram = InstaPyTelegramBot(
+    token='your_telegram_bot_token',
+    telegram_username='your_telegram_username',
+    instapy_session=session
+)
+
+# ... your InstaPy actions ...
+
+# Call telegram.end() before session.end() to send the final report
+telegram.end()
+session.end()
+```
+
+<Warning>
+  Always call `telegram.end()` before `session.end()`. Calling them in the wrong order will prevent the final session report from being delivered.
+</Warning>
+
+## Constructor parameters
+
+<ParamField path="token" type="string" required>
+  The bot token obtained from @BotFather.
+</ParamField>
+
+<ParamField path="telegram_username" type="string" required>
+  Your Telegram username (without the `@`). The bot checks this on every incoming command to block unauthorized users.
+</ParamField>
+
+<ParamField path="instapy_session" type="object" required>
+  The active `InstaPy` session object. The bot reads session statistics from this object to generate reports.
+</ParamField>
+
+<ParamField path="debug" type="boolean" default="True">
+  When `True`, enables verbose `DEBUG`-level logging from the Telegram library. Set to `False` to reduce log noise.
+</ParamField>
+
+<ParamField path="proxy" type="object">
+  A proxy configuration dictionary for networks that block the Telegram API. See the proxy section below.
+</ParamField>
+
+## Supported bot commands
+
+Once the bot is running, open your Telegram app and send commands to it:
+
+| Command | What it does |
+|---|---|
+| `/start` | Initializes the bot and stores your `chat_id`. Required before the bot can send you any messages. |
+| `/report` | Returns a live statistics snapshot of the current session (likes, comments, follows, unfollows, etc.). |
+| `/stop` | Sets InstaPy's abort flag to `True`, gracefully stopping the session. |
+
+Any unrecognized command returns a help message listing the three supported commands.
+
+## Sending custom messages
+
+You can send arbitrary messages from within your script using `send_message`:
+
+```python
+telegram.send_message(text="Starting hashtag interaction phase")
+
+session.like_by_tags(['travel', 'photography'], amount=50)
+
+telegram.send_message(text="Hashtag phase complete, starting follow logic")
+```
+
+<Note>
+  `send_message` raises a `TelegramError` if the bot has not yet received a `/start` command (no `chat_id` is stored). Always send `/start` to the bot before running your script for the first time.
+</Note>
+
+## Proxy configuration
+
+If the Telegram API is unreachable from your network, pass a proxy dictionary:
+
+```python
+proxy = {
+    'proxy_url': 'http://PROXY_HOST:PROXY_PORT/',
+    # Optional authentication:
+    'username': 'PROXY_USER',
+    'password': 'PROXY_PASS',
+}
+
+telegram = InstaPyTelegramBot(
+    token='your_token',
+    telegram_username='your_username',
+    instapy_session=session,
+    proxy=proxy
+)
+```
+
+## Chat ID persistence
+
+After you send the first `/start` command, the bot writes your Telegram `chat_id` to `logs/telegram_chat_id.txt`. On subsequent runs, it reads this file automatically, so you do not need to send `/start` again. You also receive a `"Telegram session restored, InstaPy starting"` message at the start of each run.
+
+To force a reset and clear the stored ID:
+
+```python
+InstaPyTelegramBot.telegram_delete_session(session)
+```
+
+## Complete example
+
+```python
+from instapy import InstaPy
+from instapy.plugins import InstaPyTelegramBot
+
+insta_username = 'my_instagram_user'
+insta_password = 'my_instagram_pass'
+
+session = InstaPy(
+    username=insta_username,
+    password=insta_password,
+)
+
+telegram = InstaPyTelegramBot(
+    token='123456789:ABCDE...',
+    telegram_username='my_telegram_handle',
+    instapy_session=session,
+    debug=False
+)
+
+session.login()
+session.set_do_follow(enabled=True, percentage=30)
+session.like_by_tags(['photography', 'travel'], amount=50)
+
+telegram.send_message(text="Session actions complete, wrapping up.")
+
+telegram.end()
+session.end()
+```

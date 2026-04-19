@@ -1,0 +1,79 @@
+---
+title: "InstaPy: Instagram automation with Python"
+description: "InstaPy is an open-source Python library that automates Instagram engagement — likes, follows, comments, and stories — using Selenium and Firefox."
+keywords: ["instapy", "instagram automation", "python bot", "selenium", "instagram bot"]
+---
+
+InstaPy is an open-source Python library for automating Instagram interactions. It drives a real Firefox browser via Selenium, simulating human behavior to like posts, follow users, leave comments, watch stories, and more — all through a straightforward Python API.
+
+<Warning>
+  InstaPy automates Instagram interactions. Using automation tools violates Instagram's Terms of Service and can result in temporary action blocks or permanent account bans. Use this library at your own risk, and always configure rate limits with the Quota Supervisor before running any session.
+</Warning>
+
+## What InstaPy does
+
+InstaPy gives you programmatic control over Instagram engagement. You write a Python script, configure the actions you want, and InstaPy handles the browser automation. It opens Firefox, logs in to your account, and carries out each action with human-like delays to reduce detection risk.
+
+Key capabilities include:
+
+- Liking posts by hashtag, location, user feed, or a specific user's profile
+- Following and unfollowing users based on tags, follower lists, or custom criteria
+- Leaving comments with randomized message pools
+- Watching stories from a list of users or hashtags
+- Filtering interactions by user quality (follower count, post count, profile type)
+- Enforcing action quotas to avoid tripping Instagram's rate limits
+- AI-powered image filtering via Clarifai to skip irrelevant content
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Liking" icon="heart" href="/actions/liking">
+    Like posts by tag, location, user feed, or a specific account's media
+  </Card>
+  <Card title="Following" icon="user-plus" href="/actions/following">
+    Follow users discovered through tags, followers lists, or likers
+  </Card>
+  <Card title="Commenting" icon="comment" href="/actions/commenting">
+    Post comments from randomized pools on matching posts
+  </Card>
+  <Card title="Stories" icon="play" href="/actions/stories">
+    Watch stories by hashtag or from specified user lists
+  </Card>
+  <Card title="Quota Supervisor" icon="shield-check" href="/configuration/quota-supervisor">
+    Set hourly and daily limits on every action type to stay within safe bounds
+  </Card>
+  <Card title="Clarifai integration" icon="eye" href="/integrations/clarifai">
+    Use AI image recognition to skip posts that don't match your target content
+  </Card>
+</CardGroup>
+
+## How it works
+
+InstaPy is built on top of [Selenium](https://www.selenium.dev/) and uses Firefox with GeckoDriver as its default browser. When you run a script, InstaPy:
+
+1. Opens a Firefox browser window (or runs headlessly if you pass `headless_browser=True`)
+2. Logs in to Instagram with your credentials
+3. Navigates to the relevant pages for each configured action
+4. Performs interactions with randomized delays between actions
+5. Records all activity to a local SQLite database and log files in your workspace folder
+
+All data — logs, the activity database, and assets — is stored in an `InstaPy` folder created in your home directory by default.
+
+## Project information
+
+InstaPy is licensed under GPLv3 and is maintained by the InstaPy community on GitHub. The current release is version `0.6.16` and supports Python 3.5 and above.
+
+<Note>
+  InstaPy is a research and educational project. The authors are not responsible for any consequences of using this tool, including account restrictions imposed by Instagram.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install InstaPy via pip and configure GeckoDriver and your environment
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Write and run your first InstaPy automation script
+  </Card>
+</CardGroup>

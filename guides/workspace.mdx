@@ -1,0 +1,249 @@
+---
+title: "InstaPy workspace: logs, databases, and assets"
+description: "Understand InstaPy's workspace folder system, how to set a custom location, configure the database path, and use CLI flags for multi-account setups."
+keywords: ["workspace", "logs", "database", "settings", "file_manager", "set_workspace", "INSTAPY_WORKSPACE", "split_db"]
+---
+
+InstaPy stores all user data — logs, the SQLite database, and downloaded assets — in a single directory called the workspace folder. This page explains where that folder lives by default, how to move it, and how to configure individual file locations for advanced setups.
+
+## Default workspace locations
+
+At the start of every session, InstaPy prints the workspace folder it is using. By default, the workspace is a folder named `InstaPy` inside your home directory.
+
+| OS      | Default workspace path                 |
+| ------- | -------------------------------------- |
+| Windows | `C:\Users\<username>\InstaPy\`         |
+| Mac     | `/Users/<username>/InstaPy/`           |
+| Linux   | `/home/<username>/InstaPy/`            |
+
+## What the workspace stores
+
+```
+InstaPy/
+├── logs/     # session logs and other runtime storage files
+├── assets/   # downloaded assets, e.g. chromedriver executables
+└── db/       # SQLite database files (instapy.db by default)
+```
+
+The `logs/` folder holds per-session log files. When `multi_logs=True` is set on the `InstaPy` constructor, logs are further organized by username inside `logs/`. The `db/` folder holds the `instapy.db` database that tracks followed users, action history, and other state.
+
+## Setting a custom workspace
+
+Call `set_workspace()` before instantiating `InstaPy` to move the workspace to a different path:
+
+```python
+from instapy import InstaPy
+from instapy import set_workspace
+
+set_workspace("C:\\My\\Custom\\Path\\InstaPy\\")
+
+session = InstaPy(username="your_username", password="your_password")
+```
+
+<Warning>
+  You must call `set_workspace()` **before** creating the `InstaPy` instance. Once InstaPy starts, the workspace cannot be changed.
+</Warning>
+
+### Naming rules
+
+The workspace folder name must contain the word `InstaPy` (case-insensitive). If your path does not include it, InstaPy automatically appends an `InstaPy` subdirectory:
+
+| Path you provide                         | Actual workspace used                         |
+| ---------------------------------------- | --------------------------------------------- |
+| `C:\Other\Path\InstaPie\`                | `C:\Other\Path\InstaPie\InstaPy\`             |
+| `C:\Other\Path\instapy2\`                | `C:\Other\Path\InstaPy2\`  (name normalized)  |
+| `C:\Other\Path\InstaPy\`                 | `C:\Other\Path\InstaPy\`   (used as-is)       |
+
+This normalization ensures that the workspace always follows a consistent, recognizable naming convention.
+
+## Permanent custom workspace via environment variable
+
+To set a custom workspace permanently — without editing every quickstart script — add an environment variable named `INSTAPY_WORKSPACE` set to your desired path. InstaPy reads this variable at startup and uses it as the default workspace for every session.
+
+<Tabs>
+  <Tab title="Linux / Mac">
+    Add the following line to your `~/.bashrc`, `~/.zshrc`, or equivalent shell configuration file:
+
+    ```bash
+    export INSTAPY_WORKSPACE="/path/to/my/custom/InstaPy/"
+    ```
+
+    Then reload your shell:
+
+    ```bash
+    source ~/.bashrc
+    ```
+  </Tab>
+  <Tab title="Windows">
+    Open **System Properties** → **Advanced** → **Environment Variables**, and add a new user variable:
+
+    - **Variable name:** `INSTAPY_WORKSPACE`
+    - **Variable value:** `C:\My\Custom\InstaPy\`
+
+    Any `set_workspace()` call in a script takes precedence over the environment variable for that session.
+  </Tab>
+</Tabs>
+
+## Getting the current workspace path
+
+Use `get_workspace()` to retrieve the workspace path currently in use:
+
+```python
+from instapy import InstaPy, smart_run, set_workspace, get_workspace
+
+set_workspace(path="C:\\Custom\\Path\\InstaPy_super\\")
+
+session = InstaPy(username="abc", password="123")
+
+with smart_run(session):
+    workspace_in_use = get_workspace()
+    print(workspace_in_use["path"])
+```
+
+<Note>
+  `get_workspace()` is primarily an internal function. Use `set_workspace()` to configure the workspace, and `get_workspace()` only when you need to read the current path at runtime.
+</Note>
+
+## Changing individual file locations
+
+You can override the location of specific files using `Settings` attributes. Set these **after** calling `set_workspace()` and **before** instantiating `InstaPy`:
+
+```python
+from instapy import InstaPy, set_workspace
+from instapy import Settings
+
+set_workspace("C:\\Users\\MMega\\Desktop\\My_InstaPy\\")
+
+# Override the database location
+Settings.database_location = "C:\\New\\Place\\DB\\instapy.db"
+
+# Override the log folder
+Settings.log_location = "C:\\New\\Place\\logs\\"
+
+session = InstaPy(username="your_username", password="your_password")
+```
+
+These correspond to the `log_location` and `database_location` attributes defined in `instapy/settings.py`.
+
+<AccordionGroup>
+  <Accordion title="Why calling set_workspace() twice causes issues">
+    If you call `set_workspace()` twice, the second call updates the workspace path but does not automatically update `Settings.log_location` or `Settings.database_location` — those are only set the first time. This means your logs and database will remain at the first workspace location.
+
+    To avoid this, call `set_workspace()` exactly once and then manually set any `Settings.*` overrides you need:
+
+    ```python
+    set_workspace("C:\\Users\\MMega\\Documents\\My_InstaPy\\")
+
+    Settings.log_location = "C:\\Users\\MMega\\Documents\\My_InstaPy\\logs\\"
+    Settings.database_location = "C:\\Users\\MMega\\Documents\\My_InstaPy\\db\\instapy.db"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Splitting the database by username
+
+If you run InstaPy for multiple accounts simultaneously, all sessions share the same `instapy.db` file by default. This can cause SQLite lock contention. Use `split_db=True` to give each account its own database file.
+
+<CodeGroup>
+
+```python constructor
+session = InstaPy(
+    username="your_username",
+    password="your_password",
+    split_db=True,
+)
+```
+
+```bash CLI flag
+python quickstart.py -sdb
+```
+
+</CodeGroup>
+
+## CLI flags reference
+
+InstaPy supports several CLI flags that override values in your quickstart script. Arguments passed from the CLI always take precedence.
+
+| Flag                            | Short | Description                                     |
+| ------------------------------- | ----- | ----------------------------------------------- |
+| `--username abc`                | `-u`  | Set the Instagram username                      |
+| `--password 123`                | `-p`  | Set the Instagram password                      |
+| `--page-delay 25`               | `-pd` | Set the implicit wait (seconds)                 |
+| `--proxy-address 192.168.1.1`   | `-pa` | Set the proxy server address                    |
+| `--proxy-port 8080`             | `-pp` | Set the proxy server port                       |
+| `--headless-browser`            | `-hb` | Enable headless browser mode                    |
+| `--disable-image-load`          | `-dil`| Disable image and video loading                 |
+| `--bypass-suspicious-attempt`   | `-bsa`| Bypass suspicious login attempt prompts         |
+| `--bypass-with-mobile`          | `-bwm`| Bypass suspicious attempt using mobile flow     |
+| `--split-db`                    | `-sdb`| Split SQLite database by username               |
+
+Run `python quickstart.py --help` to see all available flags.
+
+### Example: passing credentials via CLI
+
+```bash
+python quickstart.py -u Toto.Lin8 -p 4X27_Tibor
+# or with long-form flags
+python quickstart.py --username Toto.Lin8 --password 4X27_Tibor
+```
+
+### Parsing CLI arguments in your script
+
+To access the parsed CLI args inside your quickstart script, import `parse_cli_args` from `instapy.util`:
+
+```python
+from instapy.util import parse_cli_args
+
+cli_args = parse_cli_args()
+username = cli_args.username
+print(username)
+```
+
+You can also define your own custom flags using Python's `argparse` and call `parse_known_args()` alongside InstaPy's built-in flags:
+
+```python
+import argparse
+
+my_parser = argparse.ArgumentParser()
+my_parser.add_argument("--my-data-files-name")
+args, args_unknown = my_parser.parse_known_args()
+
+filename = args.my_data_files_name
+```
+
+<Note>
+  Use dashes in the flag name (`--my-data-files-name`) and underscores when accessing the parsed value (`args.my_data_files_name`).
+</Note>
+
+## Migrating data from an older installation
+
+If you previously used a downloaded copy of the InstaPy repository (before pip installation), your logs and data are stored inside the repository folder. To migrate them:
+
+<Steps>
+  <Step title="Run InstaPy once after pip install">
+    Run `python quickstart.py` after installing via pip. Let the browser open, then close it. This creates the workspace folder at your home directory.
+  </Step>
+  <Step title="Copy your old logs">
+    Copy the contents of your old `logs/` folder into the new workspace's `logs/` folder (e.g., `~/InstaPy/logs/`).
+  </Step>
+  <Step title="Remove the old repository">
+    Once your data is migrated, you can delete the old downloaded repository. All future data will be stored in the workspace folder.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Automation scheduling" icon="calendar" href="/guides/automation-scheduling">
+    Schedule your InstaPy sessions with cron or Task Scheduler
+  </Card>
+  <Card title="Session settings" icon="sliders" href="/configuration/session-settings">
+    Configure headless mode, proxy, page delay, and more
+  </Card>
+  <Card title="Avoiding bans" icon="shield" href="/guides/avoiding-bans">
+    Configure safe limits to protect your account
+  </Card>
+  <Card title="Contributing" icon="code-branch" href="/guides/contributing">
+    Set up a development environment and contribute to InstaPy
+  </Card>
+</CardGroup>

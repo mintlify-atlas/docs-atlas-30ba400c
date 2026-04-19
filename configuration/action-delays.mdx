@@ -1,0 +1,245 @@
+---
+title: 'InstaPy Action Delays: Custom Sleep Configuration'
+description: 'Set fixed or randomised sleep delays after each InstaPy action — likes, comments, follows, unfollows, and stories — with percentage-based randomization.'
+keywords: ['instapy', 'action delays', 'sleep delay', 'randomize', 'rate limiting', 'set_action_delays']
+---
+
+InstaPy inserts a default sleep delay after every action (like, comment, follow, unfollow, story) to simulate natural usage patterns and avoid triggering Instagram's rate-limit detection. The `set_action_delays` method lets you override these defaults with fixed delays, or enable randomisation within a percentage range of a base value.
+
+## Default behaviour
+
+Without any custom configuration, InstaPy uses built-in minimum sleep values for each action type. These defaults exist for safety — sleeping for an appropriate time after each action (especially unfollows) significantly reduces the risk of temporary account blocks.
+
+---
+
+## `set_action_delays`
+
+```python
+session.set_action_delays(
+    enabled=True,
+    like=3,
+    comment=5,
+    follow=4.17,
+    unfollow=28,
+    story=10,
+)
+```
+
+After this call, InstaPy sleeps 3 seconds after every like, 5 seconds after every comment, 4.17 seconds after every follow, and so on.
+
+You can configure only the actions you care about and leave the rest at their defaults:
+
+```python
+session.set_action_delays(enabled=True, like=3)
+```
+
+### Parameters
+
+<ParamField path="enabled" type="boolean" default="False" required>
+  `True` to activate custom action delays. When `False`, all default delays apply and no other parameters take effect.
+</ParamField>
+
+<ParamField path="like" type="number">
+  Sleep duration in seconds after each like action. Accepts decimals (e.g. `3.5`).
+</ParamField>
+
+<ParamField path="comment" type="number">
+  Sleep duration in seconds after each comment action.
+</ParamField>
+
+<ParamField path="follow" type="number">
+  Sleep duration in seconds after each follow action.
+</ParamField>
+
+<ParamField path="unfollow" type="number">
+  Sleep duration in seconds after each unfollow action.
+
+  <Warning>Unfollowing too quickly is one of the most common triggers for temporary Instagram blocks. The built-in default for unfollows is intentionally long — use `safety_match=False` with care.</Warning>
+</ParamField>
+
+<ParamField path="story" type="number">
+  Sleep duration in seconds after each story view action.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, each sleep delay is chosen at random within the percentage range defined by `random_range_from` and `random_range_to`.
+</ParamField>
+
+<ParamField path="random_range_from" type="number">
+  Lower bound of the randomisation range, expressed as a percentage of the base delay value. Must be greater than `0`.
+
+  - If omitted or `None`, the lower bound defaults to `100%` (the base delay itself), making the range one-sided toward the maximum.
+</ParamField>
+
+<ParamField path="random_range_to" type="number">
+  Upper bound of the randomisation range, expressed as a percentage of the base delay value. Must be greater than `0`.
+
+  - If omitted or `None`, the upper bound defaults to `100%` (the base delay itself), making the range one-sided toward the minimum.
+</ParamField>
+
+<ParamField path="safety_match" type="boolean" default="True">
+  When `True` (the default), InstaPy enforces its minimum safe delay for each action. If your configured delay is lower than the minimum, the minimum is used instead.
+
+  Set to `False` to use your exact values regardless of the safety minimums.
+
+  ```python
+  session.set_action_delays(enabled=True, like=0.15, safety_match=False)
+  ```
+</ParamField>
+
+---
+
+## Randomised delays
+
+Enable `randomize=True` and supply a range to vary delays naturally between sessions and across actions.
+
+```python
+session.set_action_delays(
+    enabled=True,
+    like=5.2,
+    randomize=True,
+    random_range_from=70,
+    random_range_to=140,
+)
+```
+
+With a base of `5.2` seconds and a range of 70–140%, each like delay is randomly chosen between `3.64s` (70% of 5.2) and `7.28s` (140% of 5.2).
+
+### Range variations
+
+<AccordionGroup>
+  <Accordion title="Max range only (one-sided upper)">
+    ```python
+    session.set_action_delays(
+        enabled=True,
+        like=5.2,
+        randomize=True,
+        random_range_from=None,
+        random_range_to=200,
+    )
+    ```
+    The minimum defaults to 100%. Random delays fall between `5.2s` and `10.4s`.
+  </Accordion>
+
+  <Accordion title="Min range only (one-sided lower)">
+    ```python
+    session.set_action_delays(
+        enabled=True,
+        like=5.2,
+        randomize=True,
+        random_range_from=70,
+        random_range_to=None,
+    )
+    ```
+    The maximum defaults to 100%. Random delays fall between `3.64s` and `5.2s`.
+  </Accordion>
+
+  <Accordion title="No range (both None — no randomisation)">
+    ```python
+    session.set_action_delays(
+        enabled=True,
+        like=5.2,
+        randomize=True,
+        random_range_from=None,
+        random_range_to=None,
+    )
+    ```
+    No randomisation occurs. The delay is always exactly `5.2s`.
+  </Accordion>
+
+  <Accordion title="Swapped range (min > max — auto-corrected)">
+    ```python
+    session.set_action_delays(
+        enabled=True,
+        like=5.2,
+        randomize=True,
+        random_range_from=100,
+        random_range_to=70,
+    )
+    ```
+    InstaPy automatically swaps the values. The smaller number becomes the minimum and the larger becomes the maximum, so delays are between `3.64s` and `5.2s`.
+  </Accordion>
+
+  <Accordion title="Floating-point percentages">
+    ```python
+    session.set_action_delays(
+        enabled=True,
+        like=5.2,
+        randomize=True,
+        random_range_from=70.7,
+        random_range_to=200.45,
+    )
+    ```
+    Decimal percentages are fully supported.
+  </Accordion>
+</AccordionGroup>
+
+<Note>Range values must be greater than `0`. Negative percentages (e.g. `random_range_from=-10`) are invalid and no randomisation will occur.</Note>
+
+---
+
+## Overriding safety minimums
+
+InstaPy enforces a minimum default delay for each action to guard against accidental configuration of dangerously short delays. If you enter a value shorter than the default, the default is used unless you explicitly opt out.
+
+```python
+# Normally 0.15 seconds would be overridden by the safety minimum
+# safety_match=False forces InstaPy to use 0.15 seconds exactly
+session.set_action_delays(enabled=True, like=0.15, safety_match=False)
+```
+
+<Warning>Disabling safety_match is intentionally an opt-in. Very short delays — especially for unfollows — can trigger temporary account restrictions. Only disable this if you know what you are doing.</Warning>
+
+---
+
+## Full example
+
+<CodeGroup>
+
+```python Fixed delays per action
+session.set_action_delays(
+    enabled=True,
+    like=3,
+    comment=5,
+    follow=4.17,
+    unfollow=28,
+    story=10,
+)
+```
+
+```python Randomised like delay only
+session.set_action_delays(
+    enabled=True,
+    like=5.2,
+    randomize=True,
+    random_range_from=70,
+    random_range_to=140,
+)
+```
+
+```python All actions randomised
+session.set_action_delays(
+    enabled=True,
+    like=4,
+    comment=6,
+    follow=5,
+    unfollow=30,
+    story=8,
+    randomize=True,
+    random_range_from=80,
+    random_range_to=130,
+)
+```
+
+</CodeGroup>
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Quota supervisor" icon="shield-check" href="/configuration/quota-supervisor">
+    Enforce hourly and daily caps on total action counts.
+  </Card>
+  <Card title="Session settings" icon="gear" href="/configuration/session-settings">
+    Configure the constructor, proxy, and global session behaviour.
+  </Card>
+</CardGroup>

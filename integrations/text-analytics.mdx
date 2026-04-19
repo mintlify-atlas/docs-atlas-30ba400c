@@ -1,0 +1,227 @@
+---
+title: 'Text Analytics Integrations: Yandex and MeaningCloud'
+description: 'Filter comment interactions by language and sentiment using the Yandex Translate and MeaningCloud Sentiment Analysis APIs in InstaPy.'
+---
+
+InstaPy supports two text analytics services that work with the `interact_by_comments` feature: **Yandex Translate** for language detection and translation, and **MeaningCloud** for sentiment analysis. This page covers setup, parameters, rate limits, and usage combinations for both services.
+
+<Note>
+  Both services are currently only used by the `interact_by_comments` feature.
+</Note>
+
+## Yandex Translate API
+
+Yandex Translate provides language detection and translation across 95+ languages. InstaPy uses it to detect whether a comment's language matches your target language, and to translate non-English text into English for MeaningCloud analysis.
+
+### Setup
+
+Sign up at [translate.yandex.com/developers/keys](https://translate.yandex.com/developers/keys) to get a free API key. Then configure it in your quickstart script:
+
+```python
+session.set_use_yandex(
+    enabled=True,
+    API_key='your_yandex_api_key',
+    match_language=True,
+    language_code="en"
+)
+```
+
+### Parameters
+
+<ParamField path="enabled" type="boolean" default="False">
+  Set to `True` to activate the Yandex Translate service.
+</ParamField>
+
+<ParamField path="API_key" type="string">
+  Your Yandex Translate API key. If not provided, InstaPy reads the `YANDEX_API_KEY` environment variable.
+</ParamField>
+
+<ParamField path="match_language" type="boolean" default="False">
+  When `True`, InstaPy detects the language of each comment and marks it inappropriate if it doesn't match `language_code`.
+</ParamField>
+
+<ParamField path="language_code" type="string" default='"en"'>
+  BCP 47 language code for the target language (e.g., `"en"`, `"es"`, `"fr"`, `"az"`). Only used when `match_language=True`.
+</ParamField>
+
+### Rate limits
+
+| Limit | Value |
+|---|---|
+| Daily | 1,000,000 characters |
+| Monthly | 10,000,000 characters |
+
+Both limits apply to the free tier. To raise them, upgrade to the fee-based version ($15/million characters).
+
+You can find the full list of supported languages and their BCP 47 codes at [tech.yandex.com/translate](https://tech.yandex.com/translate/doc/dg/concepts/api-overview-docpage/#api-overview__languages).
+
+### Examples
+
+<CodeGroup>
+
+```python language matching
+# Only interact with comments written in Azerbaijani
+session.set_use_yandex(enabled=True, API_key='', match_language=True, language_code="az")
+```
+
+```python no language matching (for MeaningCloud)
+# Enable Yandex to support MeaningCloud without filtering by language
+session.set_use_yandex(enabled=True, API_key='', match_language=False)
+```
+
+</CodeGroup>
+
+**Language matching example:** if `language_code` is `"az"` (Azerbaijani) and InstaPy encounters the English comment `"your technique encourages me"`, that comment is labeled inappropriate because its detected language is `en`, not `az`.
+
+---
+
+## MeaningCloud Sentiment Analysis API
+
+MeaningCloud analyzes the polarity (positive/negative/neutral), agreement, and subjectivity of text. InstaPy uses it to decide whether a comment's sentiment meets your configured thresholds before interacting with it.
+
+<Note>
+  MeaningCloud requires Yandex Translate to be enabled. Yandex performs language detection and translates unsupported languages into English before MeaningCloud processes them.
+</Note>
+
+### Setup
+
+<Steps>
+  <Step title="Get a license key">
+    Sign up at [meaningcloud.com/developer/login](https://www.meaningcloud.com/developer/login) (GitHub sign-in available) to get a free `license_key`. The free tier provides 20,000 API calls per month.
+  </Step>
+  <Step title="Install the Python package">
+    ```bash
+    pip install MeaningCloud-python
+    ```
+  </Step>
+  <Step title="Enable Yandex Translate">
+    MeaningCloud relies on Yandex for language detection. Enable Yandex first (language matching is optional):
+    ```python
+    session.set_use_yandex(enabled=True, API_key='your_yandex_key', match_language=False)
+    ```
+  </Step>
+  <Step title="Configure MeaningCloud">
+    ```python
+    session.set_use_meaningcloud(
+        enabled=True,
+        license_key='your_license_key',
+        polarity="P",
+        agreement="AGREEMENT",
+        subjectivity="SUBJECTIVE",
+        confidence=94
+    )
+    ```
+  </Step>
+</Steps>
+
+### Parameters
+
+<ParamField path="enabled" type="boolean" default="False">
+  Set to `True` to activate MeaningCloud Sentiment Analysis.
+</ParamField>
+
+<ParamField path="license_key" type="string">
+  Your MeaningCloud license key. If not provided, InstaPy reads the `MEANINGCLOUD_LIC_KEY` environment variable.
+</ParamField>
+
+<ParamField path="polarity" type="string" default='"P"'>
+  Minimum polarity level required for a comment to be considered appropriate. Uses a graduated scale toward positivity.
+
+  | Value | Match condition |
+  |---|---|
+  | `"P+"` | Text must be strongly positive |
+  | `"P"` | Text must be positive or stronger |
+  | `"NEU"` | Text must be neutral or more positive |
+  | `"N"` | Text must be negative or above |
+  | `"N+"` | Text must be strongly negative or above |
+  | `None` | Do not filter by polarity |
+
+  "Or above" means leaning toward positivity. For example, if you set `polarity="P"` and the text is rated `"P+"`, it passes.
+</ParamField>
+
+<ParamField path="agreement" type="string">
+  Filters by whether the sentiments expressed in the text agree with each other.
+
+  | Value | Match condition |
+  |---|---|
+  | `"AGREEMENT"` | All sentiments in the text share the same polarity |
+  | `"DISAGREEMENT"` | Sentiments in the text conflict with each other |
+  | `None` | Do not filter by agreement |
+</ParamField>
+
+<ParamField path="subjectivity" type="string">
+  Filters by whether the text expresses an opinion or a fact.
+
+  | Value | Match condition |
+  |---|---|
+  | `"SUBJECTIVE"` | Text contains subjective opinions |
+  | `"OBJECTIVE"` | Text contains no subjectivity markers |
+  | `None` | Do not filter by subjectivity |
+</ParamField>
+
+<ParamField path="confidence" type="integer" default="100">
+  Minimum confidence score (0–100) for the sentiment analysis result. Set to `None` to disable confidence filtering.
+</ParamField>
+
+### Rate limits
+
+MeaningCloud provides 20,000 API calls per month starting from your sign-up date. There is no daily limit, but exceeding the per-second concurrent request limit returns error code `104`.
+
+### Language support
+
+MeaningCloud natively supports the following languages:
+
+- English (`en`)
+- Spanish (`es`)
+- French (`fr`)
+- Italian (`it`)
+- Catalan (`ca`)
+- Portuguese (`pt`)
+
+For all other languages, Yandex Translate automatically translates the text into English before it is passed to MeaningCloud. This is why Yandex is required even when language matching is not enabled.
+
+### Usage combinations
+
+There are three common configurations depending on what you want to filter on:
+
+<Tabs>
+  <Tab title="Sentiment only">
+    Enable MeaningCloud without language matching. Yandex handles translation silently.
+
+    ```python
+    session.set_use_yandex(enabled=True, API_key='your_yandex_key', match_language=False)
+    session.set_use_meaningcloud(enabled=True, license_key='your_mc_key', polarity="P", agreement="AGREEMENT")
+    ```
+
+    **Example:** the comment `"I appreciate your innovative thinking that results, brilliant images"` is analyzed. MeaningCloud returns `score_tag="P+"`, `agreement="AGREEMENT"`, `subjectivity="SUBJECTIVE"`, `confidence=100`. Since `"P+"` is more positive than `"P"` and agreement matches, the comment is labeled appropriate.
+  </Tab>
+  <Tab title="Language match only">
+    Use only Yandex to filter by language. No sentiment analysis.
+
+    ```python
+    session.set_use_yandex(enabled=True, API_key='your_yandex_key', match_language=True, language_code="en")
+    ```
+  </Tab>
+  <Tab title="Both language and sentiment">
+    Combine language matching with sentiment analysis in the same session.
+
+    ```python
+    session.set_use_yandex(enabled=True, API_key='your_yandex_key', match_language=True, language_code="en")
+    session.set_use_meaningcloud(
+        enabled=True,
+        license_key='your_mc_key',
+        polarity="P+",
+        agreement="AGREEMENT",
+        subjectivity="SUBJECTIVE",
+        confidence=98
+    )
+    ```
+
+    **Example:** the comment `"truly fantastic but it looks sad!"` is detected as English (passes language check). MeaningCloud returns `score_tag="P"`, `agreement="DISAGREEMENT"`, `confidence=92`. Since `"P"` is weaker than `"P+"`, the agreement is `DISAGREEMENT`, and confidence is below `98`, the comment is labeled inappropriate.
+  </Tab>
+</Tabs>
+
+### Legal notices
+
+- Yandex: [Powered by Yandex.Translate](http://translate.yandex.com/)
+- MeaningCloud: This project uses MeaningCloud™ (http://www.meaningcloud.com) for Text Analytics.

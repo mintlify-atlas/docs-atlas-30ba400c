@@ -1,0 +1,304 @@
+---
+title: 'Commenting with InstaPy: Setup, Conditions, and Replies'
+description: 'Configure InstaPy to automatically comment on Instagram posts using randomized comment pools, conditional comments, emoji support, and location targeting.'
+keywords: ['instapy', 'comment', 'reply', 'emoji', 'conditional comments', 'location', 'automation']
+---
+
+InstaPy can automatically comment on posts during liking and interaction sessions. This page covers how to enable commenting, configure comment text (including conditional comments and emojis), set up automatic comment replies, and use location-based commenting.
+
+---
+
+## Enabling comments
+
+Use `set_do_comment` to activate commenting and set the probability.
+
+```python
+# Enable comments; ~every 4th post (25%) will be commented on
+session.set_do_comment(enabled=True, percentage=25)
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activates or deactivates automated commenting.
+</ParamField>
+
+<ParamField path="percentage" type="number" default="0">
+  Percentage of posts that will receive a comment. For example, `25` means roughly one in four posts.
+</ParamField>
+
+<ParamField path="comment_liked_photo" type="boolean" default="False">
+  When `True`, also comments on posts that were just liked during the session.
+</ParamField>
+
+---
+
+## Setting comment text
+
+`set_comments` defines the pool of comments InstaPy can post. One comment is selected at random each time.
+
+### Simple comment list
+
+```python
+session.set_comments(['Awesome', 'Really Cool', 'I like your stuff'])
+```
+
+### Media-specific comments
+
+```python
+session.set_comments(['Nice shot!'], media='Photo')
+session.set_comments(['Great Video!'], media='Video')
+```
+
+### Including the poster's username
+
+Use `@{}` as a placeholder and InstaPy will substitute the post author's username automatically.
+
+```python
+session.set_comments(['Nice shot! @{}'], media='Photo')
+```
+
+<ParamField path="comments" type="string[]" required>
+  List of comment strings. One is chosen at random when commenting. Also accepts a list of conditional comment dictionaries — see below.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  When set to `'Photo'` or `'Video'`, these comments are used only for that media type. When `None`, comments apply to all media.
+</ParamField>
+
+---
+
+## Conditional comments
+
+Conditional comments let you post contextually relevant comments based on keywords found in a post's caption. The comment list is scanned in order; the first matching entry is used.
+
+```python
+session.set_comments([
+    # Matches posts containing "icecave" OR "ice_cave"
+    {
+        'mandatory_words': ["icecave", "ice_cave"],
+        'comments': ["Nice shot. Ice caves are amazing", "Aren't ice caves just amazing?"]
+    },
+
+    # Matches posts containing "high_mountain" OR both "high" AND "mountain"
+    {
+        'mandatory_words': ["high_mountain", ["high", "mountain"]],
+        'comments': ["I just love high mountains"]
+    },
+
+    # Matches only posts containing both "high" AND "tide"
+    {
+        'mandatory_words': [["high", "tide"]],
+        'comments': ["High tides are better than low"]
+    },
+
+    # Matches posts containing "summer" AND either "lake" or "ocean"
+    {
+        'mandatory_words': [["summer", ["lake", "ocean"]]],
+        'comments': ["Summer fun"]
+    },
+])
+```
+
+**Matching logic for `mandatory_words`:**
+
+- A flat list `["a", "b"]` matches if the caption contains `"a"` OR `"b"`.
+- A nested list `[["a", "b"]]` matches if the caption contains both `"a"` AND `"b"`.
+- Mixed nesting `["a", ["b", "c"]]` matches if `"a"` is present OR both `"b"` and `"c"` are present.
+
+---
+
+## Emoji support
+
+InstaPy supports Unicode emojis and text emoji codes in comment strings. Prefix the string with `u` to use Unicode emoji directly.
+
+```python
+session.set_comments([
+    u'This post is 🔥',
+    u'More emojis are always better 💯',
+    u'I love your posts 😍😍😍'
+])
+
+# Text codes are also supported
+session.set_comments([
+    u'Emoji text codes are also supported :100: :thumbsup: \u2764 💯'
+])
+```
+
+<Note>
+Text emoji codes use two naming schemes. A full list is available on the [Python Emoji GitHub](https://github.com/carpedm20/emoji/blob/master/emoji/unicode_codes.py). Short names follow the [emoji cheat sheet](https://www.webpagefx.com/tools/emoji-cheat-sheet) format.
+</Note>
+
+---
+
+## Limiting comments by post comment count
+
+Use `set_delimit_commenting` to skip posts that already have too many or too few comments, or to restrict commenting to posts that contain specific words.
+
+<CodeGroup>
+
+```python By comment count
+session.set_delimit_commenting(enabled=True, max_comments=32, min_comments=0)
+
+# Check only the minimum — no maximum limit
+session.set_delimit_commenting(enabled=True, min_comments=4)
+```
+
+```python By mandatory words
+# Only comment on posts that mention "cat" or "dog" in the caption or first comment
+session.set_delimit_commenting(enabled=True, comments_mandatory_words=['cat', 'dog'])
+```
+
+```python Combined
+session.set_delimit_commenting(
+    enabled=True,
+    max_comments=70,
+    min_comments=5,
+    comments_mandatory_words=['nature', 'landscape']
+)
+```
+
+</CodeGroup>
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activates or deactivates comment delimiting.
+</ParamField>
+
+<ParamField path="max_comments" type="number" default="None">
+  Posts with more than this many existing comments will not be commented on. Set to `None` to skip this check.
+</ParamField>
+
+<ParamField path="min_comments" type="number" default="None">
+  Posts with fewer than this many existing comments will not be commented on. Set to `None` to skip this check.
+</ParamField>
+
+<ParamField path="comments_mandatory_words" type="string[]">
+  A post will only be commented on if its caption or first comment contains at least one of these words.
+</ParamField>
+
+---
+
+## Replying to comments
+
+InstaPy can automatically reply to comments on posts during `interact_by_comments`. First, enable replies and set the reply pool.
+
+### Enabling replies
+
+```python
+session.set_do_reply_to_comments(enabled=True, percentage=14)
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activates automatic reply to comments.
+</ParamField>
+
+<ParamField path="percentage" type="number" default="0">
+  Percentage of eligible comments that will receive a reply.
+</ParamField>
+
+### Configuring reply text
+
+```python
+session.set_comment_replies(
+    replies=[
+        u"😎😎😎",
+        u"😁😁😁💪🏼",
+        u"😋🎉",
+        u"😀🍬",
+        u"🙂🙋🏼‍♂️🚀🎊",
+        u"Great point!",
+        u"Love this 🎉",
+    ],
+    media="Photo"
+)
+```
+
+<ParamField path="replies" type="string[]" required>
+  List of reply strings. One is chosen at random when replying to a comment.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  Restrict replies to a specific media type (`'Photo'` or `'Video'`), or use `None` for all.
+</ParamField>
+
+<Warning>
+To reply to comments, you must enable text analytics (Yandex and/or MeaningCloud). Without them, InstaPy can still like comments but will not reply. See the text analytics configuration section for setup details.
+</Warning>
+
+---
+
+## Comment by locations
+
+`comment_by_locations` comments on posts from specific Instagram location pages without liking them.
+
+```python
+session.comment_by_locations(['224442573/salton-sea/'], amount=100)
+
+# Using just the numeric ID
+session.comment_by_locations(['224442573'], amount=100)
+
+# Include media from the top posts section
+session.comment_by_locations(['224442573'], amount=5, skip_top_posts=False)
+```
+
+<ParamField path="locations" type="string[]">
+  List of location IDs or paths (e.g., `'224442573'` or `'224442573/salton-sea/'`). See the [liking by locations](/actions/liking#like-by-locations) section for how to find location IDs.
+</ParamField>
+
+<ParamField path="amount" type="number" default="50">
+  Number of posts to comment on per location.
+</ParamField>
+
+<ParamField path="skip_top_posts" type="boolean" default="True">
+  When `True`, skips the top posts section for each location.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  Filter by media type. Accepts `'Photo'`, `'Video'`, or `None`.
+</ParamField>
+
+---
+
+## Full commenting example
+
+```python
+from instapy import InstaPy, smart_run
+
+session = InstaPy()
+
+with smart_run(session):
+    session.set_do_comment(enabled=True, percentage=30)
+
+    session.set_comments([
+        'Amazing work!',
+        'Love this ✨',
+        u'So beautiful 😍',
+        'Great shot! @{}',
+    ], media='Photo')
+
+    session.set_comments([
+        'Great video!',
+        u'Wow, loved watching this 🎬',
+    ], media='Video')
+
+    session.set_delimit_commenting(enabled=True, max_comments=100, min_comments=2)
+
+    session.like_by_tags(['photography', 'landscape'], amount=20)
+```
+
+---
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Interactions" icon="arrows-left-right" href="/actions/interactions">
+    Use `interact_by_comments` to like and reply to comments on other users' posts.
+  </Card>
+  <Card title="Liking" icon="heart" href="/actions/liking">
+    Like posts by hashtag, location, feed, or user.
+  </Card>
+  <Card title="Following" icon="user-plus" href="/actions/following">
+    Follow users discovered during commenting sessions.
+  </Card>
+  <Card title="Stories" icon="play" href="/actions/stories">
+    Watch stories alongside commenting activity.
+  </Card>
+</CardGroup>

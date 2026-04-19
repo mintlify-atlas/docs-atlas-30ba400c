@@ -1,0 +1,295 @@
+---
+title: 'Clarifai Image Recognition Integration for InstaPy'
+description: 'Use Clarifai AI to filter Instagram posts by image content before interacting. Detect NSFW material, food, apparel, logos, and more.'
+---
+
+InstaPy's Clarifai integration lets you analyze post images with Clarifai's AI before liking, commenting, or following. This page covers setup, all available models, NSFW filtering, specialized comments, workflows, multiple model queries, video checking, and proxy configuration.
+
+## How it works
+
+Before InstaPy interacts with a post, it sends the image URL to the Clarifai API. Clarifai returns a list of concept tags with confidence scores. InstaPy then compares those tags against your configured include and skip lists. If a skip tag is found, the interaction is skipped. If a required include tag is found, InstaPy proceeds — optionally using a custom comment set tied to that content type.
+
+## Getting a Clarifai API key
+
+<Steps>
+  <Step title="Create an account">
+    Sign up at [developer.clarifai.com](https://developer.clarifai.com/signup/). The free tier includes 5,000 API calls per month.
+  </Step>
+  <Step title="Create an application">
+    After logging in, go to [developer.clarifai.com/account/applications](https://developer.clarifai.com/account/applications/) and create a new application. Copy the API key shown there.
+  </Step>
+  <Step title="Set the environment variable (optional)">
+    You can export the key so you don't have to pass it explicitly in your script:
+
+    ```bash
+    export CLARIFAI_API_KEY="your_api_key_here"
+    ```
+
+    If `api_key` is not passed to `set_use_clarifai`, InstaPy automatically reads the `CLARIFAI_API_KEY` environment variable.
+  </Step>
+</Steps>
+
+## Enabling Clarifai
+
+```python
+session.set_use_clarifai(enabled=True, api_key='your_api_key_here')
+```
+
+### Parameters
+
+<ParamField path="enabled" type="boolean" default="False">
+  Set to `True` to activate Clarifai image checking.
+</ParamField>
+
+<ParamField path="api_key" type="string">
+  Your Clarifai API key. If not provided, InstaPy reads the `CLARIFAI_API_KEY` environment variable.
+</ParamField>
+
+<ParamField path="models" type="string[]" default='["general"]'>
+  List of Clarifai model names to check the image against. Defaults to `["general"]`. See the available models section below.
+</ParamField>
+
+<ParamField path="workflow" type="string[]" default="[]">
+  Name of a Clarifai custom workflow to use instead of individual models. Runs all models in the workflow in a single API call.
+</ParamField>
+
+<ParamField path="probability" type="float" default="0.50">
+  Minimum confidence score (0.0–1.0) for a concept to be included in results. Tags below this threshold are ignored.
+</ParamField>
+
+<ParamField path="full_match" type="boolean" default="False">
+  When `True`, all tags in a `clarifai_check_img_for` call must be present in the results for a match. When `False`, a single matching tag is sufficient.
+</ParamField>
+
+<ParamField path="check_video" type="boolean" default="False">
+  When `True`, Clarifai analyzes every frame of a video post (one frame per second). See the video checking section for billing implications.
+</ParamField>
+
+<ParamField path="proxy" type="string">
+  HTTP proxy for Clarifai API requests. Accepts `ip:port` or `user:pass@ip:port`. Pass `None` to disable.
+</ParamField>
+
+## Defining what to check for
+
+Use `clarifai_check_img_for` to declare which image tags should trigger or block interactions. You can call this method multiple times to build a list of rules.
+
+```python
+session.clarifai_check_img_for(
+    tags=['food', 'lunch'],
+    tags_skip=None,
+    comment=False,
+    comments=None
+)
+```
+
+### Parameters
+
+<ParamField path="tags" type="string[]">
+  Concept tags to look for in the image. If found (according to `full_match` setting), this rule triggers.
+</ParamField>
+
+<ParamField path="tags_skip" type="string[]">
+  Concept tags that cause the interaction to be skipped entirely if found. Takes priority over `tags`.
+</ParamField>
+
+<ParamField path="comment" type="boolean" default="False">
+  When `True`, uses the `comments` list for this rule instead of the session-level comment pool.
+</ParamField>
+
+<ParamField path="comments" type="string[]">
+  List of comments to use when this rule matches and `comment=True`.
+</ParamField>
+
+## Available public models
+
+<AccordionGroup>
+  <Accordion title="All supported Clarifai models">
+    | Model name (use in `models`) | Description |
+    |---|---|
+    | `general` | Broad concept detection across thousands of categories |
+    | `nsfw` | Detects sexually explicit content |
+    | `apparel` | Identifies clothing and fashion items |
+    | `celebrity` | Recognizes celebrities by face |
+    | `color` | Returns dominant colors as W3C color names |
+    | `demographics` | Age, gender, and multicultural appearance |
+    | `food` | Identifies food items and dishes |
+    | `landscape quality` | Rates technical quality of landscape photos |
+    | `logo` | Detects brand logos |
+    | `moderation` | Classifies content as explicit, suggestive, safe, etc. |
+    | `portrait quality` | Rates technical quality of portrait photos |
+    | `textures` | Identifies textures and repeating patterns |
+    | `travel` | Travel destinations and activities |
+    | `weddings` | Wedding-specific concepts |
+
+    <Note>
+      The `Focus`, `Face Detection`, `Face Embedding`, and `General Embedding` models are not currently supported.
+    </Note>
+
+    You can also pass a custom model name that you have created in your Clarifai account:
+    ```python
+    session.set_use_clarifai(enabled=True, api_key='xxx', models=['your-model-name'])
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Examples
+
+### NSFW filtering
+
+Block interactions with posts flagged as sexually explicit.
+
+<CodeGroup>
+
+```python nsfw model
+session.set_use_clarifai(enabled=True, api_key='xxx', models=['nsfw'])
+session.clarifai_check_img_for(['nsfw'])
+```
+
+```python moderation model
+# The moderation model returns more granular categories
+session.set_use_clarifai(enabled=True, api_key='xxx', models=['moderation'])
+session.clarifai_check_img_for(['suggestive', 'explicit'])
+```
+
+```python with adjusted probability
+# Flag any image with an nsfw score >= 15% (more conservative)
+session.set_use_clarifai(enabled=True, api_key='xxx', probability=0.15, models=['nsfw'])
+session.clarifai_check_img_for(['nsfw'])
+```
+
+</CodeGroup>
+
+### Specialized comments for specific content
+
+Use a custom comment list when a post matches a particular content category.
+
+```python
+# Post a food-specific comment when both 'food' AND 'lunch' are detected
+session.set_use_clarifai(enabled=True, api_key='xxx', full_match=True)
+session.clarifai_check_img_for(
+    tags=['food', 'lunch'],
+    comment=True,
+    comments=['Tasty!', 'Yum!', 'Looks delicious!']
+)
+```
+
+With `full_match=True`, InstaPy only uses the custom comments if **all** listed tags appear in the Clarifai results. Change to `full_match=False` (the default) to trigger on any single matching tag.
+
+You can combine a default comment pool with content-specific comments and an NSFW skip rule in one session:
+
+```python
+session.set_do_comment(True, percentage=10)
+session.set_comments(['Cool!', 'Awesome!', 'Nice!'])
+session.set_use_clarifai(enabled=True)
+session.clarifai_check_img_for(tags=['nsfw'])
+session.clarifai_check_img_for(
+    tags=['food', 'lunch', 'dinner'],
+    comment=True,
+    comments=['Tasty!', 'Nice!', 'Yum!']
+)
+```
+
+### Workflow (single API call for multiple models)
+
+Workflows let you run multiple Clarifai models in one API call — the recommended approach when you need combined results.
+
+```python
+# Single API call: checks for woman/man (general model) and nsfw/explicit (nsfw + moderation)
+session.set_use_clarifai(
+    enabled=True,
+    api_key='xxx',
+    workflow=['your-workflow-name'],
+    proxy='123.123.123.123:5555'
+)
+session.clarifai_check_img_for(
+    tags=['woman', 'man'],
+    tags_skip=['nsfw', 'explicit', 'suggestive'],
+    comment=True,
+    comments=['Great shot!']
+)
+```
+
+InstaPy comments `'Great shot!'` only if `woman` or `man` is detected **and** none of the skip tags are present.
+
+To create a workflow, see the [Clarifai Workflow Documentation](https://www.clarifai.com/developer/guide/workflow#workflow).
+
+<Note>
+  Workflows do not support video inputs. If the post is a video, InstaPy falls back to checking the video's keyframe only.
+</Note>
+
+### Multiple models (multiple API calls)
+
+If you don't want to set up a workflow, you can pass multiple model names directly. Each model triggers a separate API call.
+
+```python
+session.set_use_clarifai(
+    enabled=True,
+    api_key='xxx',
+    models=['general', 'nsfw', 'moderation'],
+    proxy=None
+)
+session.clarifai_check_img_for(
+    tags=['woman', 'man'],
+    tags_skip=['nsfw', 'explicit', 'suggestive'],
+    comment=True,
+    comments=['Great shot!']
+)
+```
+
+<Warning>
+  Each model in the `models` list consumes one Clarifai operation per image. Checking 100 images against 3 models uses 300 operations. On the free tier (5,000 calls/month) this adds up quickly. Use workflows where possible.
+</Warning>
+
+### Proxy configuration
+
+Pass a proxy string to route Clarifai API requests through your proxy server.
+
+<Tabs>
+  <Tab title="IP and port">
+    ```python
+    session.set_use_clarifai(enabled=True, api_key='xxx', proxy='123.123.123.123:5555')
+    ```
+  </Tab>
+  <Tab title="Authenticated proxy">
+    ```python
+    session.set_use_clarifai(enabled=True, api_key='xxx', proxy='user:pass@123.123.123.123:5555')
+    ```
+  </Tab>
+  <Tab title="No proxy">
+    ```python
+    session.set_use_clarifai(enabled=True, api_key='xxx', proxy=None)
+    ```
+  </Tab>
+</Tabs>
+
+## Checking video posts
+
+By default, Clarifai checks only the keyframe of a video post. Set `check_video=True` to analyze every second of the video.
+
+```python
+session.set_use_clarifai(enabled=True, api_key='xxx', check_video=True)
+```
+
+<Warning>
+  Video checking is expensive. Clarifai bills **one operation per second of video per model**. A 60-second video analyzed against one model costs 60 operations. Enable this only if your use case specifically requires full video analysis.
+</Warning>
+
+Video is supported on the following models: `apparel`, `food`, `general`, `nsfw`, `travel`, `weddings`. All other models fall back to keyframe-only analysis even when `check_video=True`. Workflows do not support video inputs at all and always fall back to keyframe.
+
+## The `full_match` parameter
+
+By default (`full_match=False`), a single tag from your list matching a Clarifai concept is enough to trigger the rule. Set `full_match=True` to require **every** tag in the list to appear in the results.
+
+```python
+# Matches if BOTH 'food' and 'lunch' are returned by Clarifai
+session.set_use_clarifai(enabled=True, api_key='xxx', full_match=True)
+session.clarifai_check_img_for(['food', 'lunch'], comment=True, comments=['Tasty!', 'Yum!'])
+
+# Matches if EITHER 'food' or 'lunch' is returned (default behavior)
+session.set_use_clarifai(enabled=True, api_key='xxx', full_match=False)
+session.clarifai_check_img_for(['food', 'lunch'], comment=True, comments=['Tasty!', 'Yum!'])
+```
+
+<Tip>
+  To explore what tags Clarifai returns for typical Instagram images, try the live demo at [clarifai.com/demo](https://clarifai.com/demo).
+</Tip>

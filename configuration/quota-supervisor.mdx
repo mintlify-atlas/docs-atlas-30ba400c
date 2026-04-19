@@ -1,0 +1,260 @@
+---
+title: 'InstaPy Quota Supervisor: Action Limit Enforcement'
+description: 'Configure InstaPy Quota Supervisor to enforce hourly and daily limits on likes, comments, follows, unfollows, and server calls to prevent Instagram bans.'
+keywords: ['instapy', 'quota supervisor', 'rate limits', 'action limits', 'instagram ban prevention', 'stochastic flow']
+---
+
+InstaPy's Quota Supervisor (QS) is the built-in rate-limiting engine that tracks your likes, comments, follows, unfollows, and server calls in real time. When an action reaches its configured peak, the supervisor either jumps (skips) that action for the remainder of the interval, puts the session to sleep until the next hour or day arrives, or exits the program — depending on your configuration. Use it to stay within safe Instagram usage bounds and avoid temporary blocks.
+
+## `set_quota_supervisor`
+
+Configure the Quota Supervisor at any point in a session script.
+
+```python
+session.set_quota_supervisor(
+    enabled=True,
+    sleep_after=["likes", "comments_d", "follows", "unfollows", "server_calls_h"],
+    sleepyhead=True,
+    stochastic_flow=True,
+    notify_me=True,
+    peak_likes_hourly=57,
+    peak_likes_daily=585,
+    peak_comments_hourly=21,
+    peak_comments_daily=182,
+    peak_follows_hourly=48,
+    peak_follows_daily=None,
+    peak_unfollows_hourly=35,
+    peak_unfollows_daily=402,
+    peak_server_calls_hourly=None,
+    peak_server_calls_daily=4700,
+)
+```
+
+### Parameters
+
+<ParamField path="enabled" type="boolean" default="False" required>
+  `True` to activate the Quota Supervisor, `False` to deactivate it. Can be toggled at any time within a session script.
+</ParamField>
+
+<ParamField path="sleep_after" type="string[]" default="[]">
+  List of action keys that should trigger a sleep when their peak is reached, rather than jumping or exiting.
+
+  Accepted values and their meaning:
+
+  | Value | Sleeps after reaching |
+  |---|---|
+  | `"likes"` | Both hourly and daily like peak |
+  | `"likes_h"` | Hourly like peak only |
+  | `"likes_d"` | Daily like peak only |
+  | `"comments"` | Both hourly and daily comment peak |
+  | `"comments_h"` | Hourly comment peak only |
+  | `"comments_d"` | Daily comment peak only |
+  | `"follows"` | Both hourly and daily follow peak |
+  | `"follows_h"` | Hourly follow peak only |
+  | `"follows_d"` | Daily follow peak only |
+  | `"unfollows"` | Both hourly and daily unfollow peak |
+  | `"unfollows_h"` | Hourly unfollow peak only |
+  | `"unfollows_d"` | Daily unfollow peak only |
+  | `"server_calls"` | Both hourly and daily server call peak |
+  | `"server_calls_h"` | Hourly server call peak only |
+  | `"server_calls_d"` | Daily server call peak only |
+
+  Once asleep, InstaPy wakes automatically when the new hour or day begins.
+</ParamField>
+
+<ParamField path="sleepyhead" type="boolean" default="False">
+  Add a small random extra duration to each sleep period, making the wake-up time less predictable and more human-like.
+
+  For example, if 17 minutes remain until the next hour, InstaPy might sleep for 20 minutes instead. The extra amount is randomly chosen each time.
+</ParamField>
+
+<ParamField path="stochastic_flow" type="boolean" default="False">
+  Randomise your peak values slightly every hour and every day so that the bot does not operate at exactly the same rate each interval. New peaks are generated within a range of roughly 70–85% of your original values.
+
+  For example, if your hourly like peak is `45`, it might become `39` the next hour, then `43` the hour after that.
+</ParamField>
+
+<ParamField path="notify_me" type="boolean" default="False">
+  Send OS-level toast notifications when the supervisor sleeps, wakes, or exits. Supported on Windows, Linux, and macOS via the `plyer` package.
+</ParamField>
+
+<ParamField path="peak_likes_hourly" type="number">
+  Maximum number of likes allowed within any single hour. Omit or set to `None` to leave hourly likes unsupervised.
+</ParamField>
+
+<ParamField path="peak_likes_daily" type="number">
+  Maximum number of likes allowed within any single day. Omit or set to `None` to leave daily likes unsupervised.
+</ParamField>
+
+<ParamField path="peak_comments_hourly" type="number">
+  Maximum number of comments allowed per hour.
+
+  <Note>When the like peak is exceeded, comments are also suppressed because commenting without liking is not recommended. Comments follow the like quota automatically.</Note>
+</ParamField>
+
+<ParamField path="peak_comments_daily" type="number">
+  Maximum number of comments allowed per day.
+</ParamField>
+
+<ParamField path="peak_follows_hourly" type="number">
+  Maximum number of follows allowed per hour.
+</ParamField>
+
+<ParamField path="peak_follows_daily" type="number">
+  Maximum number of follows allowed per day.
+</ParamField>
+
+<ParamField path="peak_unfollows_hourly" type="number">
+  Maximum number of unfollows allowed per hour.
+</ParamField>
+
+<ParamField path="peak_unfollows_daily" type="number">
+  Maximum number of unfollows allowed per day.
+</ParamField>
+
+<ParamField path="peak_server_calls_hourly" type="number">
+  Maximum number of Instagram server requests allowed per hour.
+
+  <Warning>Server calls behave differently from other actions — when the peak is reached and `"server_calls"` (or `"server_calls_h"` / `"server_calls_d"`) is **not** in `sleep_after`, the program **exits** rather than jumping. Add the relevant key to `sleep_after` for non-stop operation.</Warning>
+</ParamField>
+
+<ParamField path="peak_server_calls_daily" type="number">
+  Maximum number of Instagram server requests allowed per day. Same exit behaviour applies when not in `sleep_after`.
+</ParamField>
+
+---
+
+## How peaks work
+
+Each action type tracks its own hourly and daily counter. When a counter reaches its peak:
+
+- **Jump**: The action is skipped this time. The bot continues running and tries again once a new hour or day starts. This is the default behaviour for likes, comments, follows, and unfollows.
+- **Sleep**: If the action key is included in `sleep_after`, the session pauses until the next hour or day arrives, then resumes automatically.
+- **Exit**: Server calls that hit their peak and are not in `sleep_after` cause the program to exit immediately.
+
+<Note>Omitting a peak parameter (or passing `None`) means that action is not supervised at all. You only need to configure the actions you actually want to control.</Note>
+
+---
+
+## Mini-examples
+
+<AccordionGroup>
+  <Accordion title="Claudio: safe commenting with hourly and daily limits">
+    Claudio runs a script that mostly likes and comments. He wants to avoid exceeding Instagram's comment limits.
+
+    ```python
+    session.set_quota_supervisor(
+        enabled=True,
+        peak_comments_daily=21,
+        peak_comments_hourly=240,
+    )
+    ```
+
+    When comments reach either peak, the supervisor jumps all subsequent comments and resumes commenting in the next available interval. No sleep is required — the script keeps running.
+  </Accordion>
+
+  <Accordion title="Alicia: 24/7 script with controlled server calls">
+    Alicia runs a continuous script and wants to cap hourly server requests. She also wants the program to sleep after hitting the hourly peak (rather than exit), and to wake up a little late.
+
+    ```python
+    session.set_quota_supervisor(
+        enabled=True,
+        peak_server_calls_daily=490,
+        sleep_after=["server_calls_h"],
+        sleepyhead=True,
+    )
+    ```
+
+    The supervisor sleeps when the hourly server call count reaches the peak derived from a daily budget of 490, wakes when the new hour begins (with a slight random delay thanks to `sleepyhead`), and never exceeds one extra request beyond the peak.
+  </Accordion>
+
+  <Accordion title="Sam: follow/unfollow script with notifications and stochastic peaks">
+    Sam runs a casual follow/unfollow script on his laptop. He wants OS toast notifications and randomised peaks, and he wants the program to sleep after hourly follow peak and daily unfollow peak.
+
+    ```python
+    session.set_quota_supervisor(
+        enabled=True,
+        peak_follows_daily=560,
+        peak_follows_hourly=56,
+        peak_unfollows_hourly=49,
+        peak_unfollows_daily=550,
+        sleep_after=["follows_h", "unfollows_d"],
+        stochastic_flow=True,
+        notify_me=True,
+    )
+    ```
+
+    Every hour and day the supervisor regenerates peak values at close range around 56/560 and 49/550 so the activity pattern looks more natural.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Configuring only what you need
+
+You do not need to supervise every action. Configure only the peaks relevant to your script:
+
+<Tabs>
+  <Tab title="Likes only">
+    ```python
+    session.set_quota_supervisor(
+        enabled=True,
+        peak_likes_hourly=60,
+        peak_likes_daily=600,
+    )
+    ```
+  </Tab>
+  <Tab title="Follows and unfollows">
+    ```python
+    session.set_quota_supervisor(
+        enabled=True,
+        peak_follows_hourly=50,
+        peak_follows_daily=500,
+        peak_unfollows_hourly=50,
+        peak_unfollows_daily=500,
+        sleep_after=["follows_h", "unfollows_h"],
+    )
+    ```
+  </Tab>
+  <Tab title="Full supervision">
+    ```python
+    session.set_quota_supervisor(
+        enabled=True,
+        sleepyhead=True,
+        stochastic_flow=True,
+        sleep_after=["likes", "comments_d", "follows", "unfollows", "server_calls_h"],
+        peak_likes_hourly=57,
+        peak_likes_daily=585,
+        peak_comments_hourly=21,
+        peak_comments_daily=182,
+        peak_follows_hourly=48,
+        peak_follows_daily=None,
+        peak_unfollows_hourly=35,
+        peak_unfollows_daily=402,
+        peak_server_calls_hourly=None,
+        peak_server_calls_daily=4700,
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>Find your actual need and supervise only that. Either fully configure QS for all actions, or supervise only the specific actions you are concerned about in their respective hourly or daily intervals.</Tip>
+
+---
+
+## How stochastic flow works internally
+
+When `stochastic_flow=True`, the supervisor runs a `stochasticity` function roughly every hour and every day. It picks a random percentage between 70 and 85 and generates new peak values within that range of your original values. The original peaks you configured are never changed — only the working peaks used in the current interval are varied.
+
+This means if you set `peak_likes_hourly=45`, the working hourly peak might be `39` one hour and `43` the next, all staying below but close to your original value.
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Action delays" icon="clock" href="/configuration/action-delays">
+    Set custom sleep times after each action type.
+  </Card>
+  <Card title="User filters" icon="filter" href="/configuration/user-filters">
+    Skip users by account type, follower counts, and content rules.
+  </Card>
+</CardGroup>

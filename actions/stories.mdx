@@ -1,0 +1,143 @@
+---
+title: 'Watching Stories with InstaPy: Tags, Users, and Simulation'
+description: 'Watch Instagram stories with InstaPy by hashtag or specific user. Configure story watching alongside liking and following with simulate mode controls.'
+keywords: ['instapy', 'stories', 'watch stories', 'hashtag stories', 'simulate', 'automation']
+---
+
+InstaPy can watch Instagram stories both as a standalone action and as part of other interactions. This page covers how to configure story watching, watch stories by hashtag or by specific user, and understand the `simulate` parameter.
+
+---
+
+## Configuring story watching during interactions
+
+`set_do_story` enables story watching while InstaPy is running other interaction tasks such as liking, following, or commenting. When enabled, InstaPy will also watch the stories of users it encounters during those actions.
+
+```python
+session.set_do_story(enabled=True, percentage=70, simulate=True)
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activates story watching alongside other interactions.
+</ParamField>
+
+<ParamField path="percentage" type="number" default="0">
+  Percentage of encountered users whose stories will be watched. Values are capped at 100.
+</ParamField>
+
+<ParamField path="simulate" type="boolean" default="False">
+  Controls how story watching is performed:
+  - `True` — InstaPy sends watch signals to Instagram without opening stories in the browser. This is faster but simulates rather than truly watches stories.
+  - `False` — InstaPy opens each story in the browser and waits for it to finish, exactly as a real user would. This is the safest mode.
+</ParamField>
+
+<Warning>
+`simulate=False` is the safest setting because it performs the exact browser actions a human user would take. `simulate=True` is faster but relies on simulated signals, which may be more detectable by Instagram.
+</Warning>
+
+---
+
+## Watch stories by hashtag
+
+`story_by_tags` watches up to 20 stories published with each specified hashtag. Call this method directly in your session to target story content by topic.
+
+```python
+session.story_by_tags(['tag1', 'tag2'])
+```
+
+<Note>
+Instagram limits the story viewer for a given hashtag. InstaPy will watch up to 20 stories per tag.
+</Note>
+
+<ParamField path="tags" type="string[]">
+  List of hashtags. Stories published under each hashtag will be watched in sequence.
+</ParamField>
+
+The `simulate` mode used by this method is determined by the value you set in `set_do_story`. Make sure to call `set_do_story` before calling `story_by_tags` if you want to control simulation behavior.
+
+```python
+session.set_do_story(enabled=True, percentage=100, simulate=False)
+session.story_by_tags(['travel', 'adventure'])
+```
+
+---
+
+## Watch stories by user
+
+`story_by_users` watches the current stories of a specific list of users.
+
+```python
+session.story_by_users(['user1', 'user2'])
+```
+
+<ParamField path="users" type="string[]">
+  List of Instagram usernames whose stories will be watched.
+</ParamField>
+
+As with `story_by_tags`, the simulation mode is controlled by `set_do_story`.
+
+---
+
+## Using stories alongside other actions
+
+Story watching integrates naturally with other InstaPy actions. The example below watches stories from travel accounts while also liking their posts.
+
+```python
+from instapy import InstaPy, smart_run
+
+session = InstaPy()
+
+with smart_run(session):
+    # Watch stories for 70% of encountered users using safe (non-simulated) mode
+    session.set_do_story(enabled=True, percentage=70, simulate=False)
+
+    # Like posts from travel tags (stories will be watched for 70% of post authors)
+    session.like_by_tags(['travel', 'adventure'], amount=20)
+
+    # Also watch stories directly from specific accounts
+    session.story_by_users(['natgeo', 'lonelyplanet'])
+
+    # Watch stories by hashtag
+    session.story_by_tags(['landscape', 'wildlife'])
+```
+
+---
+
+## Simulate mode comparison
+
+<Tabs>
+  <Tab title="simulate=True">
+    ```python
+    session.set_do_story(enabled=True, percentage=80, simulate=True)
+    session.story_by_tags(['food', 'cooking'])
+    ```
+
+    InstaPy sends watch-story signals to Instagram's backend without opening stories in the browser window. The session runs faster but the action is simulated rather than performed by real browser interaction.
+  </Tab>
+  <Tab title="simulate=False">
+    ```python
+    session.set_do_story(enabled=True, percentage=80, simulate=False)
+    session.story_by_tags(['food', 'cooking'])
+    ```
+
+    InstaPy opens each story in the browser, waits for it to complete, then moves on — matching the behavior of a real user. This is slower but more natural.
+  </Tab>
+</Tabs>
+
+---
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Liking" icon="heart" href="/actions/liking">
+    Like posts by hashtag, location, feed, or specific users.
+  </Card>
+  <Card title="Following" icon="user-plus" href="/actions/following">
+    Follow users while simultaneously watching their stories.
+  </Card>
+  <Card title="Interactions" icon="arrows-left-right" href="/actions/interactions">
+    Combine stories with full interaction sessions on followers and following.
+  </Card>
+  <Card title="Commenting" icon="comment" href="/actions/commenting">
+    Comment on posts alongside story watching.
+  </Card>
+</CardGroup>

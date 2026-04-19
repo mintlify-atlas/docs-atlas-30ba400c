@@ -1,0 +1,261 @@
+---
+title: 'Unfollowing Users with InstaPy: All Four Methods Explained'
+description: 'Automate unfollowing on Instagram with InstaPy: custom lists, InstaPy-tracked follows, non-followers, or all following. Manage pending follow requests too.'
+keywords: ['instapy', 'unfollow', 'non-followers', 'custom list', 'follow requests', 'automation']
+---
+
+InstaPy can automatically unfollow users from your account using four distinct methods. This page covers all unfollow strategies, shared parameters like style and timing, and how to remove or accept pending follow requests.
+
+<Warning>
+Only one unfollow method should be active per run. If you specify multiple methods in a single call, only one will be used and the behavior may be unpredictable. Either set the others to `False` explicitly or remove them from the call entirely.
+</Warning>
+
+---
+
+## Method 1: Unfollow from a custom list
+
+Unfollow specific users you supply as a list, tuple, or set. Supports two tracks: `"all"` (unfollow everyone in the list) or `"nonfollowers"` (unfollow only those who do not follow you back).
+
+<Tabs>
+  <Tab title="All users in list">
+    ```python
+    custom_list = ["user_1", "user_2", "user_49", "user332", "user50921", "user_n"]
+
+    session.unfollow_users(
+        amount=84,
+        custom_list_enabled=True,
+        custom_list=custom_list,
+        custom_list_param="all",
+        style="RANDOM",
+        unfollow_after=55*60*60,
+        sleep_delay=600
+    )
+    ```
+  </Tab>
+  <Tab title="Non-followers only">
+    ```python
+    custom_list = ["user_1", "user_2", "user_49", "user332", "user50921", "user_n"]
+
+    session.unfollow_users(
+        amount=84,
+        custom_list_enabled=True,
+        custom_list=custom_list,
+        custom_list_param="nonfollowers",
+        style="RANDOM",
+        unfollow_after=55*60*60,
+        sleep_delay=600
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<ParamField path="custom_list_enabled" type="boolean" default="False">
+  Set to `True` to activate the custom list method.
+</ParamField>
+
+<ParamField path="custom_list" type="string[]">
+  An iterable (list, tuple, or set) of usernames to unfollow.
+</ParamField>
+
+<ParamField path="custom_list_param" type="string" default="all">
+  Track to use. `"all"` unfollows everyone in the list. `"nonfollowers"` unfollows only those who are not following you back.
+</ParamField>
+
+---
+
+## Method 2: Unfollow InstaPy-tracked follows
+
+Unfollow users that were previously followed by InstaPy. InstaPy logs all follows it performs, and this method reads from that log.
+
+<Tabs>
+  <Tab title="All InstaPy-followed">
+    ```python
+    session.unfollow_users(
+        amount=60,
+        instapy_followed_enabled=True,
+        instapy_followed_param="all",
+        style="FIFO",
+        unfollow_after=90*60*60,
+        sleep_delay=501
+    )
+    ```
+  </Tab>
+  <Tab title="Non-followers only">
+    ```python
+    session.unfollow_users(
+        amount=60,
+        instapy_followed_enabled=True,
+        instapy_followed_param="nonfollowers",
+        style="FIFO",
+        unfollow_after=90*60*60,
+        sleep_delay=501
+    )
+    ```
+  </Tab>
+</Tabs>
+
+<ParamField path="instapy_followed_enabled" type="boolean" default="False">
+  Set to `True` to activate this method.
+</ParamField>
+
+<ParamField path="instapy_followed_param" type="string" default="all">
+  `"all"` unfollows all users InstaPy has followed. `"nonfollowers"` unfollows only those who have not followed back.
+</ParamField>
+
+---
+
+## Method 3: Unfollow non-followers
+
+Unfollow anyone you follow who does not follow you back, regardless of how they were originally followed.
+
+```python
+session.unfollow_users(
+    amount=126,
+    nonFollowers=True,
+    style="RANDOM",
+    unfollow_after=42*60*60,
+    sleep_delay=655
+)
+```
+
+<ParamField path="nonFollowers" type="boolean" default="False">
+  Set to `True` to unfollow all users who are not following you back.
+</ParamField>
+
+---
+
+## Method 4: Unfollow everyone
+
+Unfollow users from your following list regardless of whether they follow you back.
+
+```python
+session.unfollow_users(
+    amount=40,
+    allFollowing=True,
+    style="LIFO",
+    unfollow_after=3*60*60,
+    sleep_delay=450
+)
+```
+
+<ParamField path="allFollowing" type="boolean" default="False">
+  Set to `True` to unfollow users from your following list without any follow-back check.
+</ParamField>
+
+---
+
+## Shared parameters
+
+These parameters apply to all four methods above.
+
+<ParamField path="amount" type="number" default="10">
+  Maximum number of users to unfollow in this run.
+</ParamField>
+
+<ParamField path="style" type="string" default="FIFO">
+  The order in which users are unfollowed:
+  - `"FIFO"` — First-In-First-Out. Unfollows in the order they were loaded.
+  - `"LIFO"` — Last-In-First-Out. Unfollows in reverse order.
+  - `"RANDOM"` — Shuffled order.
+</ParamField>
+
+<ParamField path="unfollow_after" type="number" default="None">
+  Only unfollow users who were followed at least this many seconds ago. Useful for giving users time to follow back before unfollowing.
+
+  ```python
+  # Unfollow only users followed more than 48 hours ago
+  session.unfollow_users(
+      amount=94,
+      instapy_followed_enabled=True,
+      instapy_followed_param="all",
+      style="RANDOM",
+      unfollow_after=48*60*60,
+      sleep_delay=600
+  )
+  ```
+</ParamField>
+
+<ParamField path="sleep_delay" type="number" default="600">
+  Seconds to sleep after every ~10 unfollows.
+</ParamField>
+
+---
+
+## Explicit method isolation
+
+To be explicit about which method is active, set all others to `False`:
+
+```python
+session.unfollow_users(
+    amount=200,
+    custom_list_enabled=True,
+    custom_list=["user1", "user2", "user88", "user200"],
+    instapy_followed_enabled=False,
+    nonFollowers=False,
+    allFollowing=False,
+    style="FIFO",
+    unfollow_after=22*60*60,
+    sleep_delay=600
+)
+```
+
+Or simply omit the other methods and keep only the one you want:
+
+```python
+session.unfollow_users(amount=200, allFollowing=True, style="FIFO", unfollow_after=22*60*60, sleep_delay=600)
+```
+
+---
+
+## Remove outgoing follow requests
+
+`remove_follow_requests` cancels pending outgoing follow requests to private accounts that have not yet been accepted.
+
+```python
+session.remove_follow_requests(amount=200, sleep_delay=600)
+```
+
+<ParamField path="amount" type="number" default="200">
+  Maximum number of pending outgoing follow requests to remove.
+</ParamField>
+
+<ParamField path="sleep_delay" type="number" default="600">
+  Seconds to sleep between each request removal.
+</ParamField>
+
+---
+
+## Accept incoming follow requests
+
+`accept_follow_requests` accepts pending incoming follow requests on a private account.
+
+```python
+session.accept_follow_requests(amount=100, sleep_delay=1)
+```
+
+<ParamField path="amount" type="number" default="100">
+  Maximum number of incoming follow requests to accept.
+</ParamField>
+
+<ParamField path="sleep_delay" type="number" default="1">
+  Seconds to sleep after each accepted request.
+</ParamField>
+
+---
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Following" icon="user-plus" href="/actions/following">
+    Follow users by hashtag, location, list, followers, likers, and commenters.
+  </Card>
+  <Card title="Interactions" icon="arrows-left-right" href="/actions/interactions">
+    Interact with followers and following of other accounts.
+  </Card>
+  <Card title="Liking" icon="heart" href="/actions/liking">
+    Like posts by hashtag, location, feed, or user.
+  </Card>
+  <Card title="Commenting" icon="comment" href="/actions/commenting">
+    Configure automated comments and comment replies.
+  </Card>
+</CardGroup>

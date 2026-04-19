@@ -1,0 +1,193 @@
+---
+title: "How to avoid Instagram bans and action blocks"
+description: "Practical strategies for keeping your Instagram account safe while using InstaPy: rate limits, delays, simulation, and Quota Supervisor configuration."
+keywords: ["ban", "action block", "quota supervisor", "delays", "safe limits", "simulation", "rate limiting"]
+---
+
+InstaPy includes several built-in mechanisms to keep your account safe, but no tool can fully substitute for thoughtful configuration. This page explains how Instagram detects bot activity, what InstaPy provides to reduce that risk, and the community-tested limits you should stay within.
+
+<Warning>
+  Instagram's Terms of Service prohibit automated interactions. Using InstaPy may result in temporary action blocks or permanent account suspension. The guidance here reflects community experience — it is not a guarantee of safety.
+</Warning>
+
+## How Instagram detects automation
+
+Instagram monitors the rate, volume, and pattern of actions. Suspicious signals include:
+
+- Performing actions faster than a human could
+- Liking or following hundreds of accounts in quick succession
+- Never taking breaks between sessions
+- Always performing actions at exactly the same interval
+- Extreme follow/unfollow ratios (following many users and quickly unfollowing them)
+
+InstaPy addresses each of these with built-in delays, randomization, and configuration options.
+
+## Built-in delays
+
+InstaPy sleeps between every action. These delays are always active and cannot be disabled. They prevent the most obvious signal: performing actions at machine speed.
+
+For finer control over delay timing and randomization, see [action delays](/configuration/action-delays).
+
+## Quota Supervisor
+
+The Quota Supervisor is the most important safety feature in InstaPy. It lets you set hard hourly and daily caps on every action type, so a misconfigured script can never exceed safe thresholds.
+
+<Note>
+  Using the Quota Supervisor is strongly recommended for any unattended or scheduled run. Without it, a script targeting large amounts of content will continue acting until Instagram blocks it.
+</Note>
+
+Configure it with `set_quota_supervisor()`:
+
+```python
+session.set_quota_supervisor(
+    enabled=True,
+    peak_likes_hourly=57,
+    peak_likes_daily=585,
+    peak_comments_hourly=14,
+    peak_comments_daily=95,
+    peak_follows_hourly=48,
+    peak_follows_daily=255,
+    peak_unfollows_hourly=35,
+    peak_unfollows_daily=210,
+    stochastic_flow=True,
+)
+```
+
+For full configuration reference, see the [Quota Supervisor documentation](/configuration/quota-supervisor).
+
+## Recommended safe limits
+
+These limits are based on community experience. They are conservative starting points — new accounts or accounts with recent action blocks should start lower.
+
+| Action    | Hourly limit | Daily limit     |
+| --------- | ------------ | --------------- |
+| Likes     | 50–60        | ~500            |
+| Comments  | 10–20        | ~100            |
+| Follows   | 30–50        | 200–300         |
+| Unfollows | 30–50        | 200–300         |
+
+<Tip>
+  If your account is new (less than a few months old) or has received a previous action block, reduce these limits by 50% and gradually increase them over several weeks.
+</Tip>
+
+## Action delays with randomization
+
+`set_action_delays()` lets you define a custom sleep range between actions. Adding randomization makes the timing pattern less predictable to Instagram's detection systems.
+
+```python
+session.set_action_delays(
+    enabled=True,
+    like=2.5,           # base delay in seconds after each like
+    comment=5.3,
+    follow=3.7,
+    unfollow=3.2,
+    randomize=True,     # randomize within a percentage range around the base delay
+    random_range_from=70,   # minimum: 70% of the base delay
+    random_range_to=150,    # maximum: 150% of the base delay
+    safety_match=True,
+)
+```
+
+For the full parameter reference, see [action delays](/configuration/action-delays).
+
+## Human behavior simulation
+
+`set_simulation()` enables additional human-like behavior such as random scrolling and variable timing between page interactions.
+
+```python
+session.set_simulation(enabled=True, percentage=100)
+```
+
+Setting `percentage=100` means every session applies the full simulation behavior. Lowering it reduces the frequency of simulated actions.
+
+## Keep image loading enabled
+
+Disabling image loading (`disable_image_load=True`) saves bandwidth but also removes a signal that real users always produce. Keeping image loading on — the default — makes your session look more like a genuine browser.
+
+```python
+# Default — image loading is ON
+session = InstaPy(
+    username="your_username",
+    password="your_password",
+    disable_image_load=False,
+)
+```
+
+Only disable image loading if bandwidth is a significant concern and you have already applied all other safety measures.
+
+## Unfollow timing
+
+Do not unfollow accounts you followed too recently. Instagram tracks follow/unfollow velocity, and rapidly unfollowing users you just followed is a strong bot signal.
+
+Use the `unfollow_after` parameter to set a minimum age (in seconds) before an account is eligible for unfollowing:
+
+```python
+session.unfollow_users(
+    amount=100,
+    instapy_followed_enabled=True,
+    instapy_followed_param="all",
+    unfollow_after=3 * 24 * 60 * 60,  # wait at least 3 days before unfollowing
+    style="LIFO",
+)
+```
+
+## Avoid extreme follow/unfollow ratios
+
+Following thousands of accounts and then mass-unfollowing them is one of the most widely flagged behaviors on Instagram. Keep your follow/unfollow ratio reasonable and pace unfollows over multiple days.
+
+## Take breaks between sessions
+
+Do not run sessions continuously. Schedule rest periods between runs — ideally mimicking when a real user would sleep or be away from their phone. The [automation scheduling guide](/guides/automation-scheduling) explains how to set this up with cron or the `schedule` library.
+
+## Stochastic flow in Quota Supervisor
+
+Setting `stochastic_flow=True` in `set_quota_supervisor()` causes the supervisor to generate slightly varied peak values each hour/day rather than using exactly the same threshold every time. This prevents InstaPy from always stopping at the exact same action count, which itself can look mechanical.
+
+```python
+session.set_quota_supervisor(
+    enabled=True,
+    stochastic_flow=True,
+    peak_likes_hourly=57,
+    peak_likes_daily=585,
+)
+```
+
+## Summary checklist
+
+<AccordionGroup>
+  <Accordion title="Before every session">
+    - Quota Supervisor is enabled with hourly and daily limits set
+    - Action delays are configured with `randomize=True`
+    - Session is scheduled with gaps between runs — not continuous
+    - `headless_browser` is used for background runs
+  </Accordion>
+  <Accordion title="Account health checks">
+    - Account is not already under a temporary block (check manually in the app)
+    - Follow/unfollow counts are balanced over time
+    - `unfollow_after` is set to at least 24–72 hours
+    - Daily action totals have not been approaching Instagram's internal limits
+  </Accordion>
+  <Accordion title="Long-term safety">
+    - Simulation is enabled (`set_simulation(enabled=True, percentage=100)`)
+    - Image loading is not disabled unless bandwidth is critical
+    - Scripts are not targeting thousands of actions per day
+    - Account has been gradually ramped up rather than starting at high volume
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quota Supervisor" icon="gauge" href="/configuration/quota-supervisor">
+    Full reference for configuring action caps and stochastic flow
+  </Card>
+  <Card title="Action delays" icon="clock" href="/configuration/action-delays">
+    Configure per-action sleep times with randomization
+  </Card>
+  <Card title="Automation scheduling" icon="calendar" href="/guides/automation-scheduling">
+    Schedule sessions with cron, Task Scheduler, or the schedule library
+  </Card>
+  <Card title="Session settings" icon="sliders" href="/configuration/session-settings">
+    Configure headless mode, image loading, and other session options
+  </Card>
+</CardGroup>

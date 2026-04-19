@@ -1,0 +1,357 @@
+---
+title: 'InstaPy Session Settings and Constructor Options'
+description: 'Configure the InstaPy constructor, environment variables, smart_run context manager, simulation, sleep reduction, and blacklist campaign settings.'
+keywords: ['instapy', 'session', 'constructor', 'headless', 'proxy', 'smart_run', 'configuration']
+---
+
+InstaPy session settings control how the bot initialises its browser, authenticates with Instagram, and manages session-level behaviour. This page covers every parameter available in the `InstaPy()` constructor, the `smart_run` context manager, and the helper methods that tune global session behaviour.
+
+## Constructor
+
+Create a session by instantiating `InstaPy`. All parameters are optional — credentials can be supplied via environment variables instead.
+
+```python
+from instapy import InstaPy
+
+session = InstaPy(
+    username='your_username',
+    password='your_password',
+    headless_browser=True,
+)
+```
+
+### Environment variables
+
+InstaPy reads credentials from the environment before falling back to constructor arguments.
+
+| Variable | Replaces |
+|---|---|
+| `INSTA_USER` | `username` |
+| `INSTA_PW` | `password` |
+
+```bash
+export INSTA_USER=your_username
+export INSTA_PW=your_password
+```
+
+### Parameters
+
+<ParamField path="username" type="string">
+  Instagram account username. Overridden by the `INSTA_USER` environment variable if set.
+</ParamField>
+
+<ParamField path="password" type="string">
+  Instagram account password. Overridden by the `INSTA_PW` environment variable if set.
+</ParamField>
+
+<ParamField path="nogui" type="boolean" default="False">
+  Hide the browser window using a virtual display (Xvfb). Linux-only — raises `InstaPyError` on Windows.
+</ParamField>
+
+<ParamField path="headless_browser" type="boolean" default="False">
+  Run Firefox in headless mode (no visible window). Reduces CPU usage and works well on servers.
+
+  <Warning>Some detection research suggests Instagram can identify headless browsers. Use with awareness.</Warning>
+</ParamField>
+
+<ParamField path="browser_profile_path" type="string">
+  Path to a Firefox profile directory. Useful for persisting cookies or extensions across sessions.
+</ParamField>
+
+<ParamField path="page_delay" type="number" default="25">
+  Implicit wait time in seconds that Selenium uses when locating page elements. Reduce with care — too low may cause element-not-found errors.
+</ParamField>
+
+<ParamField path="show_logs" type="boolean" default="True">
+  Stream log output to the console in addition to writing to the log file.
+</ParamField>
+
+<ParamField path="proxy_username" type="string">
+  Username for proxy authentication.
+</ParamField>
+
+<ParamField path="proxy_password" type="string">
+  Password for proxy authentication.
+</ParamField>
+
+<ParamField path="proxy_address" type="string">
+  IP address or hostname of the proxy server.
+</ParamField>
+
+<ParamField path="proxy_port" type="string">
+  Port number for the proxy server.
+</ParamField>
+
+<ParamField path="disable_image_load" type="boolean" default="False">
+  Prevent Firefox from loading images. Speeds up execution and reduces bandwidth.
+</ParamField>
+
+<ParamField path="multi_logs" type="boolean" default="True">
+  When `True`, log files are separated per username under the `logs/` folder. Set to `False` to write everything to a single shared log.
+</ParamField>
+
+<ParamField path="geckodriver_path" type="string">
+  Explicit path to the geckodriver binary. If omitted, InstaPy searches `PATH`.
+</ParamField>
+
+<ParamField path="split_db" type="boolean" default="False">
+  Store each account's activity data in a separate SQLite database file (`instapy_<username>.db`) rather than the shared default database.
+</ParamField>
+
+<ParamField path="bypass_security_challenge_using" type="string" default="email">
+  Method used to complete Instagram's security challenge. Accepted values: `"email"`, `"sms"`.
+</ParamField>
+
+<ParamField path="security_codes" type="integer" default="0000">
+  Security code for bypassing Instagram's security challenge. Provide the code sent to your email or SMS during login (determined by `bypass_security_challenge_using`).
+
+  ```python
+  InstaPy(
+      username=insta_username,
+      password=insta_password,
+      bypass_security_challenge_using="email",
+      security_codes=123456,
+  )
+  ```
+</ParamField>
+
+<ParamField path="want_check_browser" type="boolean" default="True">
+  Run connectivity and Instagram server availability checks at startup. Disable if third-party check services are unreliable in your environment.
+</ParamField>
+
+<ParamField path="browser_executable_path" type="string">
+  Absolute path to the Firefox executable. Use when you have multiple Firefox versions installed or are using a portable build.
+
+  ```python
+  session = InstaPy(
+      username=insta_username,
+      password=insta_password,
+      browser_executable_path=r"D:\Program Files\Mozilla Firefox\firefox.exe",
+  )
+  ```
+</ParamField>
+
+<ParamField path="geckodriver_log_level" type="string" default="info">
+  Log level passed to geckodriver. Standard log levels apply: `"trace"`, `"debug"`, `"info"`, `"warn"`, `"error"`, `"fatal"`.
+</ParamField>
+
+---
+
+## Proxy setup
+
+<Tabs>
+  <Tab title="Simple proxy">
+    ```python
+    session = InstaPy(
+        username=insta_username,
+        password=insta_password,
+        proxy_address='8.8.8.8',
+        proxy_port=8080,
+    )
+    ```
+  </Tab>
+  <Tab title="Authenticated proxy">
+    ```python
+    session = InstaPy(
+        username=insta_username,
+        password=insta_password,
+        proxy_username='proxy_user',
+        proxy_password='proxy_pass',
+        proxy_address='8.8.8.8',
+        proxy_port=4444,
+    )
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## `smart_run` context manager
+
+`smart_run` wraps your activity script to handle login, exceptions, and session teardown automatically. It is the recommended way to structure every InstaPy script.
+
+```python
+from instapy import InstaPy, smart_run
+
+session = InstaPy(username='your_username', password='your_password')
+
+with smart_run(session):
+    # your activity here
+    session.like_by_tags(['photography'], amount=10)
+```
+
+On entering the `with` block, `smart_run` calls `session.login()`. On exit — whether normal, exception, or `KeyboardInterrupt` — it calls `session.end()` to close the browser and write the session report.
+
+### Threaded sessions
+
+If you run InstaPy inside a thread you must pass `threaded=True` to avoid a `ValueError: signal only works in main thread` error.
+
+```python
+with smart_run(session, threaded=True):
+    # activity in a thread
+    pass
+```
+
+<ParamField path="session" type="InstaPy" required>
+  An instantiated `InstaPy` object that has not yet had `login()` called.
+</ParamField>
+
+<ParamField path="threaded" type="boolean" default="False">
+  Set to `True` when running inside a Python thread.
+</ParamField>
+
+---
+
+## `set_sleep_reduce`
+
+Proportionally reduce all internal sleep delays by a percentage. Useful for testing or when you want faster execution and accept the trade-off.
+
+```python
+session.set_sleep_reduce(percentage=50)
+```
+
+<ParamField path="percentage" type="number" required>
+  Percentage to reduce all sleep durations by. A value of `50` halves all delays.
+</ParamField>
+
+<Warning>Reducing sleep times too aggressively can trigger Instagram rate limits or temporary blocks.</Warning>
+
+---
+
+## `set_simulation`
+
+During indirect data retrieval (e.g. when `interact_by_...` actions are running) InstaPy can simulate human-like browsing activity. Simulation is enabled by default at 100%.
+
+<CodeGroup>
+
+```python Disable simulation
+session.set_simulation(enabled=False)
+```
+
+```python Set custom percentage
+session.set_simulation(enabled=True, percentage=66)
+```
+
+</CodeGroup>
+
+<ParamField path="enabled" type="boolean" default="True">
+  Toggle simulation on or off.
+</ParamField>
+
+<ParamField path="percentage" type="number" default="100">
+  Frequency at which simulation events are triggered, expressed as a percentage from 0–100.
+</ParamField>
+
+---
+
+## `set_switch_language`
+
+When enabled, InstaPy switches the Instagram interface language at the start of the session. This can improve compatibility on accounts set to non-English languages.
+
+```python
+session.set_switch_language(option=True)
+```
+
+<ParamField path="option" type="boolean" default="True">
+  Pass `True` to enable language switching, `False` to disable it.
+</ParamField>
+
+---
+
+## `set_blacklist`
+
+Campaign-based blacklisting prevents InstaPy from re-interacting with users across multiple runs of the same campaign. Interacted users are recorded to `logs/blacklist.csv`.
+
+```python
+session.set_blacklist(enabled=True, campaign='soccer_campaign')
+session.set_do_comment(True, percentage=50)
+session.set_comments(['Neymar is better than CR7', 'Soccer is cool'])
+session.like_by_tags(['soccer', 'cr7', 'neymar'], amount=100, media='Photo')
+```
+
+When the same campaign name is supplied on subsequent runs, users from previous runs are automatically added to the `dont_include` list and skipped.
+
+<ParamField path="enabled" type="boolean" required>
+  `True` to activate blacklist tracking, `False` to deactivate it (restores the whitelist).
+</ParamField>
+
+<ParamField path="campaign" type="string" required>
+  Unique name for this campaign. Users interacted with under this name are persisted to disk.
+</ParamField>
+
+<Tip>Use different campaign names for different goals (e.g. `"travel_june"`, `"food_promo"`) so user histories stay independent.</Tip>
+
+---
+
+## `target_list`
+
+Parse a plain-text file into a Python list for use with any InstaPy method that accepts a list of users, hashtags, or comments.
+
+```python
+# Like posts by hashtags loaded from a file
+hashtags = session.target_list("C:\\Users\\me\\hashtags.txt")
+session.like_by_tags(hashtags, amount=10)
+
+# Follow the followers of users loaded from a file
+users = session.target_list("C:\\Users\\me\\users.txt")
+session.follow_user_followers(users, amount=10, randomize=False)
+```
+
+The text file should contain one entry per line with no commas or quotes:
+
+```
+hashtag1
+hashtag2
+hashtag3
+```
+
+<ParamField path="file" type="string" required>
+  Absolute or relative path to the text file. Returns an empty list and logs a warning if the file is not found.
+</ParamField>
+
+### Compatible methods
+
+`target_list` output can be passed directly to: `story_by_user`, `story_by_tag`, `like_by_tags`, `follow_by_tags`, `follow_user_followers`, `follow_user_following`, `follow_likers`, `follow_commenters`, `follow_by_list`, `set_skip_users`, `set_ignore_users`, `set_dont_include`, `interact_by_users`, `interact_by_users_tagged_posts`, `interact_user_followers`, `interact_user_following`, `interact_by_comments`, `set_comments`, `set_comment_replies`, `set_mandatory_words`, and `unfollow_users`.
+
+---
+
+## Quick-start example
+
+<Steps>
+  <Step title="Set environment credentials">
+    ```bash
+    export INSTA_USER=your_username
+    export INSTA_PW=your_password
+    ```
+  </Step>
+  <Step title="Create and configure the session">
+    ```python
+    from instapy import InstaPy, smart_run
+
+    session = InstaPy(
+        headless_browser=True,
+        disable_image_load=True,
+        split_db=True,
+    )
+    ```
+  </Step>
+  <Step title="Run your activity inside smart_run">
+    ```python
+    with smart_run(session):
+        session.set_simulation(enabled=True, percentage=80)
+        session.like_by_tags(['travel', 'photography'], amount=20)
+    ```
+  </Step>
+</Steps>
+
+<CardGroup cols={2}>
+  <Card title="User filters" icon="filter" href="/configuration/user-filters">
+    Skip users by account type, bio keywords, follower counts, and post content.
+  </Card>
+  <Card title="Quota supervisor" icon="shield-check" href="/configuration/quota-supervisor">
+    Enforce hourly and daily action limits to stay within safe usage bounds.
+  </Card>
+  <Card title="Action delays" icon="clock" href="/configuration/action-delays">
+    Customise the sleep delay after each action type.
+  </Card>
+</CardGroup>

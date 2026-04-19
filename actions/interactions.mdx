@@ -1,0 +1,395 @@
+---
+title: 'Interacting with Instagram Users and Posts Using InstaPy'
+description: 'Use InstaPy to interact with Instagram users via posts, followers, comments, likers, URLs, and pods. Configure interaction depth with set_user_interact.'
+keywords: ['instapy', 'interact', 'followers', 'following', 'comments', 'likers', 'URLs', 'pods', 'automation']
+---
+
+InstaPy provides a set of `interact_by_...` methods that combine liking, commenting, and following into unified interaction workflows. This page covers all interaction methods, how to configure interaction behavior, and how to join engagement pods.
+
+---
+
+## Configuring interaction behavior
+
+Most interaction methods visit user profiles and interact with their posts. Use `set_user_interact` to define how many posts to interact with and at what rate.
+
+```python
+session.set_user_interact(amount=5, randomize=True, percentage=50, media='Photo')
+```
+
+<ParamField path="amount" type="number" default="10">
+  Number of posts to interact with per visited profile.
+</ParamField>
+
+<ParamField path="percentage" type="number" default="100">
+  Percentage of users whose profiles will be visited for interaction. For example, `50` means only half of encountered users will have their profiles visited.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, picks posts at random from the profile rather than taking them from the top.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  Type of media to interact with on visited profiles. Accepts `'Photo'`, `'Video'`, or `None` for all.
+</ParamField>
+
+You also need to configure what actions to take. Set at least one of `set_do_like`, `set_do_comment`, or `set_do_follow` before running interact methods.
+
+```python
+session.set_do_like(enabled=True, percentage=70)
+session.set_do_follow(enabled=False, percentage=50)
+session.set_do_comment(enabled=True, percentage=80)
+session.set_comments(["Cool", "Super!"])
+```
+
+---
+
+## Interact with specific users
+
+`interact_by_users` visits the profiles of specific users and interacts with their posts.
+
+```python
+session.set_do_follow(enabled=False, percentage=50)
+session.set_comments(["Cool", "Super!"])
+session.set_do_comment(enabled=True, percentage=80)
+session.set_do_like(enabled=True, percentage=70)
+
+session.interact_by_users(['user1', 'user2', 'user3'], amount=5, randomize=True, media='Photo')
+```
+
+<ParamField path="usernames" type="string[]" required>
+  List of usernames to visit and interact with.
+</ParamField>
+
+<ParamField path="amount" type="number" default="10">
+  Number of posts to interact with per user.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, picks posts at random from each user's feed.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  Filter by media type. Accepts `'Photo'`, `'Video'`, or `None`.
+</ParamField>
+
+---
+
+## Interact with users' tagged posts
+
+`interact_by_users_tagged_posts` visits the tagged posts section of specific users rather than their main feed.
+
+```python
+session.set_do_follow(enabled=False, percentage=50)
+session.set_comments(["Cool", "Super!"])
+session.set_do_comment(enabled=True, percentage=80)
+session.set_do_like(enabled=True, percentage=70)
+
+session.interact_by_users_tagged_posts(
+    ['user1', 'user2', 'user3'],
+    amount=5,
+    randomize=True,
+    media='Photo'
+)
+```
+
+<ParamField path="usernames" type="string[]" required>
+  List of usernames whose tagged posts will be interacted with.
+</ParamField>
+
+<ParamField path="amount" type="number" default="10">
+  Number of tagged posts to interact with per user.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, picks tagged posts at random.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  Filter by media type. Accepts `'Photo'`, `'Video'`, or `None`.
+</ParamField>
+
+---
+
+## Interact with a user's followers
+
+`interact_user_followers` visits the profiles of people who follow a given account and interacts with their posts.
+
+```python
+session.set_user_interact(amount=5, randomize=True, percentage=50, media='Photo')
+session.set_do_follow(enabled=False, percentage=70)
+session.set_do_like(enabled=False, percentage=70)
+session.set_comments(["Cool", "Super!"])
+session.set_do_comment(enabled=True, percentage=80)
+
+session.interact_user_followers(['natgeo'], amount=10, randomize=True)
+```
+
+<Note>
+Simulation takes place while running this feature. InstaPy uses a simulated browsing pattern to retrieve follower data. Use `set_simulation` to configure simulation behavior.
+</Note>
+
+<ParamField path="usernames" type="string[]" required>
+  List of usernames whose followers will be interacted with.
+</ParamField>
+
+<ParamField path="amount" type="number" default="10">
+  Number of followers to interact with per account.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, selects followers at random.
+</ParamField>
+
+---
+
+## Interact with users someone is following
+
+`interact_user_following` visits the profiles of accounts that a given user follows and interacts with their posts.
+
+```python
+session.set_user_interact(amount=5, randomize=True, percentage=50, media='Photo')
+session.set_do_follow(enabled=False, percentage=70)
+session.set_do_like(enabled=False, percentage=70)
+session.set_comments(["Cool", "Super!"])
+session.set_do_comment(enabled=True, percentage=80)
+
+session.interact_user_following(['natgeo'], amount=10, randomize=True)
+```
+
+<Note>
+Simulation takes place while running this feature.
+</Note>
+
+<ParamField path="usernames" type="string[]" required>
+  List of usernames. The accounts they follow will be the interaction targets.
+</ParamField>
+
+<ParamField path="amount" type="number" default="10">
+  Number of accounts to interact with per user.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, selects accounts at random.
+</ParamField>
+
+---
+
+## Interact by comments
+
+`interact_by_comments` likes comments on posts from specific users, optionally replies to them, and optionally interacts with the commenters afterward.
+
+<Steps>
+  <Step title="Configure text analytics (required for replies)">
+    To reply to comments, enable Yandex and/or MeaningCloud. Without them, comments can still be liked but not replied to.
+    ```python
+    session.set_use_meaningcloud(enabled=True, license_key='YOUR_KEY', polarity="P")
+    session.set_use_yandex(enabled=True, API_key='YOUR_KEY', match_language=True, language_code="en")
+    ```
+  </Step>
+  <Step title="Configure reply settings">
+    ```python
+    session.set_do_reply_to_comments(enabled=True, percentage=14)
+    session.set_comment_replies(
+        replies=[u"😎😎😎", u"😁💪🏼", u"😋🎉", u"Great point!", u"Love this 🎊"],
+        media="Photo"
+    )
+    ```
+  </Step>
+  <Step title="Configure interaction settings">
+    ```python
+    session.set_user_interact(amount=2, percentage=70, randomize=False, media="Photo")
+    session.set_do_like(enabled=True, percentage=94)
+    ```
+  </Step>
+  <Step title="Run the feature">
+    ```python
+    session.interact_by_comments(
+        usernames=["somebody", "other.buddy"],
+        posts_amount=10,
+        comments_per_post=5,
+        reply=True,
+        interact=True,
+        randomize=True,
+        media="Photo"
+    )
+    ```
+  </Step>
+</Steps>
+
+<ParamField path="usernames" type="string[]">
+  List of usernames whose posts' comments will be interacted with.
+</ParamField>
+
+<ParamField path="posts_amount" type="number" default="10">
+  Number of posts to retrieve per user for comment interaction.
+</ParamField>
+
+<ParamField path="comments_per_post" type="number" default="1">
+  Number of comments to interact with (like, then optionally reply) per post.
+</ParamField>
+
+<ParamField path="reply" type="boolean" default="False">
+  When `True`, replies to comments after liking them. Requires text analytics to be configured.
+</ParamField>
+
+<ParamField path="interact" type="boolean" default="False">
+  When `True`, visits and interacts with each commenter's profile after finishing with the comments on a post.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, shuffles both the order of posts and the comments within each post.
+</ParamField>
+
+<ParamField path="media" type="string" default="None">
+  Filter by media type. Accepts `'Photo'`, `'Video'`, or `None`.
+</ParamField>
+
+---
+
+## Interact with likers of a user's posts
+
+`interact_user_likers` gets the likers of posts from given users and interacts with those likers.
+
+```python
+session.interact_user_likers(
+    usernames=["somebody", "other buddy"],
+    posts_grab_amount=10,
+    interact_likers_per_post=5,
+    randomize=True
+)
+```
+
+<ParamField path="usernames" type="string[]" required>
+  List of usernames whose post likers will be interacted with.
+</ParamField>
+
+<ParamField path="posts_grab_amount" type="number" default="3">
+  Number of posts to fetch per user for gathering likers.
+</ParamField>
+
+<ParamField path="interact_likers_per_post" type="number" default="3">
+  Number of likers to interact with per post.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, shuffles the order of posts before selecting likers.
+</ParamField>
+
+---
+
+## Interact by URL
+
+`interact_by_URL` likes, comments on, and optionally follows the authors of posts at specific URLs. You can also interact with the post owner.
+
+<CodeGroup>
+
+```python Basic usage
+session.interact_by_URL(
+    urls=["some/URL/1", "some/URL/2", "other/URL"],
+    randomize=True,
+    interact=True
+)
+```
+
+```python Full configuration
+session.set_do_like(enabled=True, percentage=94)
+session.set_do_comment(enabled=True, percentage=24)
+session.set_comments(["Masterful shot", "Chilling!", "Unbelievably great..."])
+session.set_do_follow(enabled=True, percentage=44)
+session.set_user_interact(amount=6, randomize=True, percentage=72, media='Photo')
+
+session.interact_by_URL(
+    urls=[
+        "Fv0J4AJ3Y7r/?taken-at=628416252",
+        "Vb0D4bJgY7r",
+        "Dj0J4VJgY7r"
+    ],
+    randomize=True,
+    interact=True
+)
+```
+
+</CodeGroup>
+
+URLs can be provided in any of these formats:
+
+- Full URL: `"https://www.instagram.com/p/Aj0J4bJDY7r/?taken-at=128316221"`
+- Post URL: `"https://www.instagram.com/p/Aj0J4bJDY7r/"`
+- Post handle: `"Aj0J4bJDY7r/?taken-at=128316221"`
+- Post ID: `"Aj0J4bJDY7r"`
+
+<ParamField path="urls" type="string[]">
+  List of post URLs or post IDs to interact with.
+</ParamField>
+
+<ParamField path="randomize" type="boolean" default="False">
+  When `True`, shuffles the URL list before starting interaction.
+</ParamField>
+
+<ParamField path="interact" type="boolean" default="False">
+  When `True`, also visits and interacts with the post owner's profile after interacting with the post itself.
+</ParamField>
+
+---
+
+## Join pods
+
+`join_pods` connects your account to an engagement pod — a group of users who automatically engage with each other's posts to boost reach.
+
+```python
+photo_comments = [
+    'Nice shot! @{}',
+    'I love your profile! @{}',
+    'Your feed is an inspiration :thumbsup:',
+    'Just incredible :open_mouth:',
+    'What camera did you use @{}?',
+    'Love your posts @{}',
+    'Looks awesome @{}',
+    'Getting inspired by you @{}',
+    ':raised_hands: Yes!',
+    'I can feel your passion @{} :muscle:'
+]
+
+session = InstaPy()
+
+with smart_run(session):
+    session.set_comments(photo_comments, media='Photo')
+    session.join_pods()
+```
+
+<Note>
+You must set at least 10 distinct comments before calling `join_pods`. This prevents the session from looking suspicious to Instagram.
+</Note>
+
+<ParamField path="topic" type="string" default="general">
+  The topic category for the pod. Posts from pod members in this topic will be engaged with. Allowed values: `'general'`, `'fashion'`, `'food'`, `'travel'`, `'sports'`, `'entertainment'`.
+</ParamField>
+
+<ParamField path="engagement_mode" type="string" default="normal">
+  Controls how aggressively pod members engage with your posts:
+  - `'no_comments'` — Pod members will not comment on your posts.
+  - `'light'` — Approximately 10% of pod members comment.
+  - `'normal'` — Approximately 30% of pod members comment.
+  - `'heavy'` — Approximately 90% of pod members comment.
+
+  Liking, following, and other engagements are not affected by this mode.
+</ParamField>
+
+---
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Liking" icon="heart" href="/actions/liking">
+    Configure liking behavior used during interaction sessions.
+  </Card>
+  <Card title="Following" icon="user-plus" href="/actions/following">
+    Follow users discovered during interaction sessions.
+  </Card>
+  <Card title="Commenting" icon="comment" href="/actions/commenting">
+    Set up comment text, conditional comments, and replies.
+  </Card>
+  <Card title="Stories" icon="play" href="/actions/stories">
+    Watch stories while running interaction sessions.
+  </Card>
+</CardGroup>

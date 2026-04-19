@@ -1,0 +1,263 @@
+---
+title: "Install InstaPy and configure your environment"
+description: "Install InstaPy via pip, set up a virtual environment, install GeckoDriver for Firefox, and configure environment variables for your credentials."
+keywords: ["install instapy", "instapy setup", "geckodriver", "python selenium", "instapy requirements"]
+---
+
+This page covers all the ways to install InstaPy, how to configure a virtual environment, GeckoDriver setup for Firefox, and environment variable configuration. InstaPy requires **Python 3.5 or later**.
+
+## Install from PyPI
+
+The standard installation method uses pip. This installs the latest stable release of InstaPy and all its dependencies.
+
+<CodeGroup>
+
+```bash pip
+pip install instapy
+```
+
+```bash pip3 (Ubuntu/Linux)
+pip3 install instapy
+```
+
+```bash python -m pip (avoids pip/python mismatch)
+python -m pip install instapy
+```
+
+</CodeGroup>
+
+<Note>
+  On systems with both Python 2 and Python 3 installed, use `pip3` or `python3 -m pip` to ensure you're installing into the Python 3 environment. Running `pip` may install into Python 2, which InstaPy does not support.
+</Note>
+
+## Install an unreleased version from GitHub
+
+If you need a bug fix that has been merged but not yet released to PyPI, install directly from the GitHub repository zipball:
+
+```bash
+pip install -I https://github.com/timgrossmann/InstaPy/zipball/master
+```
+
+The `-I` flag forces reinstallation even if the version number matches your currently installed version. This is required because the zipball may contain fixes without a version bump.
+
+<Tip>
+  This method does not require Git to be installed on your machine.
+</Tip>
+
+## Install a specific version
+
+```bash
+pip install instapy==0.1.1
+```
+
+Replace `0.1.1` with the version you need. You can find all available versions on [PyPI](https://pypi.org/project/instapy/#history).
+
+## Virtual environment setup
+
+Installing InstaPy inside a virtual environment is strongly recommended. It isolates InstaPy's dependencies from your system Python and other projects.
+
+<Tabs>
+  <Tab title="Mac/Linux">
+    <Steps>
+      <Step title="Create a virtual environment">
+        ```bash
+        python3 -m venv venv
+        ```
+      </Step>
+      <Step title="Activate the virtual environment">
+        ```bash
+        source venv/bin/activate
+        ```
+        Your prompt will change to show `(venv)` when the environment is active.
+      </Step>
+      <Step title="Install InstaPy">
+        ```bash
+        pip install instapy
+        ```
+      </Step>
+      <Step title="Deactivate when done">
+        ```bash
+        deactivate
+        ```
+        You must re-activate the environment (`source venv/bin/activate`) each time you open a new terminal session before running InstaPy.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Create a virtual environment">
+        ```bash
+        python3 -m venv venv
+        ```
+      </Step>
+      <Step title="Activate the virtual environment">
+        ```bash
+        venv\Scripts\activate.bat
+        ```
+        Your prompt will change to show `(venv)` when the environment is active.
+      </Step>
+      <Step title="Install InstaPy">
+        ```bash
+        pip install instapy
+        ```
+      </Step>
+      <Step title="Deactivate when done">
+        ```bash
+        deactivate
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="virtualenv (Python < 3.6)">
+    If you are using Python 3.5 and the `venv` module is not available, use `virtualenv` instead:
+
+    <Steps>
+      <Step title="Install virtualenv">
+        ```bash
+        pip install virtualenv
+        ```
+      </Step>
+      <Step title="Create a virtual environment">
+        ```bash
+        virtualenv venv
+        ```
+      </Step>
+      <Step title="Activate the virtual environment">
+        ```bash
+        source venv/bin/activate
+        ```
+      </Step>
+      <Step title="Install InstaPy from GitHub">
+        ```bash
+        pip install git+https://github.com/timgrossmann/InstaPy.git
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## GeckoDriver (Firefox)
+
+InstaPy uses **Firefox** as its browser, controlled through GeckoDriver. By default, InstaPy automatically downloads the latest compatible GeckoDriver binary when you first run a session — you do not need to install it manually in most cases.
+
+If you need a specific GeckoDriver version or want to manage the binary yourself, download it from the [Mozilla GeckoDriver releases](https://github.com/mozilla/geckodriver/releases) page and pass the path to the InstaPy constructor:
+
+```python
+from instapy import InstaPy, smart_run, set_workspace
+
+set_workspace(path=None)
+
+session = InstaPy(
+    username="your_username",
+    password="your_password",
+    geckodriver_path="/path/to/geckodriver",
+)
+
+with smart_run(session):
+    session.like_by_tags(["photography"], amount=10)
+```
+
+<Warning>
+  Firefox must be installed on your machine. InstaPy does not bundle Firefox. Install it from [mozilla.org](https://www.mozilla.org/en-US/firefox/) if it is not already present on your system.
+</Warning>
+
+## Environment variables
+
+Instead of passing your Instagram credentials in your script, you can set them as environment variables. InstaPy reads these automatically and they take priority over constructor arguments.
+
+<Tabs>
+  <Tab title="Mac/Linux">
+    Set variables for the current terminal session:
+
+    ```bash
+    export INSTA_USER="your_username"
+    export INSTA_PW="your_password"
+    ```
+
+    To persist them across sessions, add the lines above to your `~/.bashrc`, `~/.zshrc`, or equivalent shell configuration file.
+  </Tab>
+  <Tab title="Windows">
+    Set variables for the current Command Prompt session:
+
+    ```bash
+    set INSTA_USER=your_username
+    set INSTA_PW=your_password
+    ```
+
+    To persist them permanently, open **System Properties > Environment Variables** and add `INSTA_USER` and `INSTA_PW` as user variables.
+  </Tab>
+</Tabs>
+
+With these variables set, you can create a `InstaPy()` session with no credentials in the script:
+
+```python
+session = InstaPy()  # reads INSTA_USER and INSTA_PW from environment
+```
+
+You can also set `INSTAPY_WORKSPACE` to a custom path to configure where InstaPy stores its logs and database without calling `set_workspace()` in every script.
+
+## Python version requirements
+
+InstaPy requires Python **3.5 or later**. The following Python versions are tested and supported:
+
+- Python 3.5
+- Python 3.6
+- Python 3.7
+- Python 3.8
+- Python 3.9
+
+Verify your Python version:
+
+```bash
+python --version
+# or
+python3 --version
+```
+
+## Key dependencies
+
+InstaPy installs these main dependencies automatically via pip:
+
+| Package | Purpose |
+|---------|---------|
+| `selenium>=3.141.0` | Browser automation |
+| `webdriverdownloader>=1.1.0.3` | Automatic GeckoDriver download |
+| `requests>=2.20.1` | HTTP requests |
+| `clarifai>=2.4.1` | AI image recognition integration |
+| `PyVirtualDisplay>=0.2.1` | Virtual display on Linux (non-Windows) |
+| `python-telegram-bot>=12.0.0` | Telegram bot integration (Python 3.6+) |
+
+The full list is in `requirements.txt` in the repository.
+
+## Updating InstaPy
+
+To upgrade to the latest release:
+
+```bash
+pip install instapy -U
+```
+
+Or using the explicit style to avoid version confusion:
+
+```bash
+python -m pip install instapy -U
+```
+
+## Uninstalling InstaPy
+
+```bash
+pip uninstall instapy
+```
+
+This removes the InstaPy package but does not delete your workspace folder (logs, database, and assets stored in `~/InstaPy/`).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Write and run your first InstaPy script
+  </Card>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what InstaPy does and how it works
+  </Card>
+</CardGroup>

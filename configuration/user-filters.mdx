@@ -1,0 +1,490 @@
+---
+title: 'InstaPy User Filters and Interaction Restrictions'
+description: 'Skip users by account type, profile picture, bio keywords, follower ratios, post counts, and content filters using InstaPy user-filtering methods.'
+keywords: ['instapy', 'user filters', 'skip users', 'whitelist', 'relationship bounds', 'bio keywords']
+---
+
+InstaPy user filters let you define exactly who the bot interacts with — and who it ignores entirely. This page documents every method for skipping users based on account type, profile properties, hashtag content, follower/following ratios, and existing like or comment counts.
+
+---
+
+## `set_skip_users`
+
+The primary method for controlling which users are skipped during all interactions. Multiple skip conditions can be combined in a single call.
+
+```python
+session.set_skip_users(
+    skip_private=True,
+    private_percentage=100,
+    skip_public=False,
+    public_percentage=100,
+    skip_no_profile_pic=False,
+    no_profile_pic_percentage=100,
+    skip_business=False,
+    business_percentage=100,
+    skip_business_categories=[],
+    dont_skip_business_categories=[],
+    skip_non_business=False,
+    skip_bio_keyword=[],
+    mandatory_bio_keywords=[],
+)
+```
+
+### Parameters
+
+<ParamField path="skip_private" type="boolean" default="True">
+  Skip users whose accounts are set to private. Enabled by default — private accounts cannot be liked or followed without first following them.
+</ParamField>
+
+<ParamField path="private_percentage" type="number" default="100">
+  Percentage of private users to skip, from 0 to 100. Set to `0` to effectively never skip private users (equivalent to `skip_private=False`).
+</ParamField>
+
+<ParamField path="skip_public" type="boolean" default="False">
+  Skip users with public accounts. Useful when you only want to interact with private accounts.
+</ParamField>
+
+<ParamField path="public_percentage" type="number" default="100">
+  Percentage of public users to skip, from 0 to 100.
+</ParamField>
+
+<ParamField path="skip_no_profile_pic" type="boolean" default="False">
+  Skip users who have not uploaded a profile picture.
+</ParamField>
+
+<ParamField path="no_profile_pic_percentage" type="number" default="100">
+  Percentage of no-profile-picture users to skip, from 0 to 100.
+</ParamField>
+
+<ParamField path="skip_business" type="boolean" default="False">
+  Skip users who have activated an Instagram business profile.
+</ParamField>
+
+<ParamField path="business_percentage" type="number" default="100">
+  Percentage of business users to skip, from 0 to 100.
+
+  <Note>This parameter applies only when neither `skip_business_categories` nor `dont_skip_business_categories` is provided.</Note>
+</ParamField>
+
+<ParamField path="skip_business_categories" type="string[]" default="[]">
+  Skip only business accounts whose category is in this list. When this list is non-empty, `business_percentage` is ignored.
+
+  ```python
+  session.set_skip_users(
+      skip_business=True,
+      skip_business_categories=['Creators & Celebrities'],
+  )
+  ```
+</ParamField>
+
+<ParamField path="dont_skip_business_categories" type="string[]" default="[]">
+  Skip all business accounts except those whose category is in this list. If both `skip_business_categories` and `dont_skip_business_categories` are non-empty, only `skip_business_categories` is used.
+
+  ```python
+  session.set_skip_users(
+      skip_business=True,
+      dont_skip_business_categories=['Creators & Celebrities'],
+  )
+  ```
+</ParamField>
+
+<ParamField path="skip_non_business" type="boolean" default="False">
+  Skip users who do not have a business profile. Use together with `dont_skip_business_categories` to interact only with specific business categories.
+
+  ```python
+  session.set_skip_users(
+      skip_business=True,
+      skip_non_business=True,
+      dont_skip_business_categories=['Creators & Celebrities'],
+  )
+  ```
+</ParamField>
+
+<ParamField path="skip_bio_keyword" type="string[]" default="[]">
+  Skip any user whose bio or username contains at least one of these words.
+</ParamField>
+
+<ParamField path="mandatory_bio_keywords" type="string[]" default="[]">
+  Skip any user whose bio and username do not contain the required keywords. Supports the same nested list AND/OR logic as [`set_mandatory_words`](#set_mandatory_words).
+
+  ```python
+  session.set_skip_users(
+      skip_bio_keyword=['lifestyle'],
+      mandatory_bio_keywords=['art', 'photography'],
+  )
+  ```
+  This skips users who have `"lifestyle"` in their bio, and also skips users who have neither `"art"` nor `"photography"`.
+</ParamField>
+
+### Examples
+
+<AccordionGroup>
+  <Accordion title="Skip all private accounts">
+    ```python
+    session.set_skip_users(skip_private=True, private_percentage=100)
+    ```
+  </Accordion>
+  <Accordion title="Skip public accounts only">
+    ```python
+    session.set_skip_users(skip_private=False, skip_public=True, public_percentage=100)
+    ```
+  </Accordion>
+  <Accordion title="Skip users without a profile picture">
+    ```python
+    session.set_skip_users(
+        skip_private=True,
+        skip_no_profile_pic=True,
+        no_profile_pic_percentage=100,
+    )
+    ```
+  </Accordion>
+  <Accordion title="Skip all business accounts except one category">
+    ```python
+    session.set_skip_users(
+        skip_private=True,
+        skip_no_profile_pic=True,
+        skip_business=True,
+        dont_skip_business_categories=['Creators & Celebrities'],
+    )
+    ```
+  </Accordion>
+  <Accordion title="Bio keyword filtering">
+    ```python
+    session.set_skip_users(
+        skip_bio_keyword=['spam', 'giveaway'],
+        mandatory_bio_keywords=['photographer', ['travel', 'adventure']],
+    )
+    ```
+    Skips any user with `"spam"` or `"giveaway"` in their bio, and also skips any user who does not have `"photographer"` OR both `"travel"` and `"adventure"`.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## `set_dont_include`
+
+Protect specific users from being unfollowed or commented on. Their posts can still be liked.
+
+```python
+session.set_dont_include(['friend1', 'friend2', 'friend3'])
+```
+
+<ParamField path="friends" type="string[]">
+  List of usernames to whitelist. These users will never be unfollowed or commented on during any session.
+</ParamField>
+
+<Tip>Load a large whitelist from a file using `session.target_list("whitelist.txt")` and pass the result here.</Tip>
+
+---
+
+## `set_ignore_users`
+
+Completely exclude specific users from all interactions. Their posts will not be liked, and the bot will skip over them entirely.
+
+```python
+session.set_ignore_users(['random_user', 'another_username'])
+```
+
+<ParamField path="users" type="string[]">
+  List of usernames to ignore in all action types.
+</ParamField>
+
+---
+
+## `set_dont_like`
+
+Skip any post whose description or owner's comments contain a matching hashtag. Runs before any like, comment, or follow action.
+
+```python
+session.set_dont_like(['#exactmatch', '[startswith', ']endswith', 'broadmatch'])
+```
+
+### Matching modes
+
+| Prefix | Behaviour | Example |
+|---|---|---|
+| `#` | Exact hashtag match | `#cat` matches only `#cat` |
+| `[` | Starts-with match | `[cat` matches `#catpic`, `#caturday` |
+| `]` | Ends-with match | `]cat` matches `#mycat`, `#instacat` |
+| none | Broad match (contains) | `cat` matches `#cat`, `#mycat`, `#caturday`, `#rainingcatsanddogs` |
+
+<ParamField path="tags" type="string[]">
+  List of hashtag patterns to avoid. Posts containing any matching hashtag will be skipped.
+</ParamField>
+
+---
+
+## `set_mandatory_words`
+
+Only interact with posts whose description, location, or owner comments satisfy the mandatory words condition.
+
+```python
+session.set_mandatory_words(['#food', '#instafood'])
+```
+
+### AND / OR logic
+
+The list structure controls the boolean logic:
+
+```python
+# "icecave" OR "ice_cave"
+session.set_mandatory_words(["icecave", "ice_cave"])
+
+# "high_mountain" OR ("high" AND "mountain")
+session.set_mandatory_words(["high_mountain", ["high", "mountain"]])
+
+# only ("high" AND "tide") together
+session.set_mandatory_words([["high", "tide"]])
+
+# "summer" AND ("lake" OR "occean")
+session.set_mandatory_words([["summer", ["lake", "occean"]]])
+```
+
+A flat list is treated as OR. A nested list introduces AND at that level, with alternating AND/OR for each additional nesting level.
+
+<ParamField path="tags" type="string[]">
+  List (possibly nested) of words or hashtags. The post must satisfy the condition before the bot will interact.
+</ParamField>
+
+---
+
+## `set_ignore_if_contains`
+
+Override `set_dont_like` restrictions when the post description contains one of the specified words. Allows exceptions to hashtag-based skipping.
+
+```python
+session.set_ignore_if_contains(['glutenfree', 'french', 'tasty'])
+```
+
+<ParamField path="words" type="string[]">
+  If any of these words appear in the description, the `dont_like` rules are bypassed for that post.
+</ParamField>
+
+---
+
+## `set_mandatory_language`
+
+Restrict interactions to posts whose description uses only the specified Unicode character sets. Non-alphabetic characters (punctuation, numbers, emoji) are ignored in the check.
+
+```python
+# Only LATIN characters
+session.set_mandatory_language(enabled=True, character_set=['LATIN'])
+
+# LATIN or CYRILLIC
+session.set_mandatory_language(enabled=True, character_set=['LATIN', 'CYRILLIC'])
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  Toggle mandatory language checking on or off.
+</ParamField>
+
+<ParamField path="character_set" type="string[]" default="['LATIN']">
+  One or more character set names. If any character in the post description falls outside all specified sets, the post is skipped.
+
+  Available sets: `LATIN`, `GREEK`, `CYRILLIC`, `ARABIC`, `HEBREW`, `CJK`, `HANGUL`, `HIRAGANA`, `KATAKANA`, `THAI`, `MATHEMATICAL`
+</ParamField>
+
+---
+
+## `set_relationship_bounds`
+
+Filter users by follower/following counts and their ratio. Combine with post count bounds for precise audience targeting.
+
+```python
+session.set_relationship_bounds(
+    enabled=True,
+    potency_ratio=1.34,
+    delimit_by_numbers=True,
+    max_followers=8500,
+    max_following=4490,
+    min_followers=100,
+    min_following=56,
+    min_posts=10,
+    max_posts=1000,
+)
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activate or deactivate relationship-based filtering.
+</ParamField>
+
+<ParamField path="potency_ratio" type="number">
+  Follower-to-following ratio threshold.
+
+  - **Positive value** (e.g. `1.34`): Only interact with users whose followers ÷ following ≥ this value. Targets "real" users who have more followers than they follow.
+  - **Negative value** (e.g. `-1.42`): Only interact with users whose following ÷ followers ≥ the absolute value. Targets mass-following accounts.
+  - `None`: Ratio check is skipped (use `delimit_by_numbers` alone).
+
+  Formula for positive style: `potency_ratio = desired_followers / desired_following`
+</ParamField>
+
+<ParamField path="delimit_by_numbers" type="boolean">
+  When `True`, the `max_followers`, `min_followers`, `max_following`, and `min_following` bounds are enforced. When `False`, those bounds are ignored even if set.
+</ParamField>
+
+<ParamField path="min_posts" type="number">
+  Skip users who have fewer posts than this value.
+</ParamField>
+
+<ParamField path="max_posts" type="number">
+  Skip users who have more posts than this value.
+</ParamField>
+
+<ParamField path="max_followers" type="number">
+  Skip users with more followers than this value. Use `None` to disable the upper bound.
+</ParamField>
+
+<ParamField path="max_following" type="number">
+  Skip users following more accounts than this value.
+</ParamField>
+
+<ParamField path="min_followers" type="number">
+  Skip users with fewer followers than this value.
+</ParamField>
+
+<ParamField path="min_following" type="number">
+  Skip users following fewer accounts than this value.
+</ParamField>
+
+### Usage combinations
+
+<Tabs>
+  <Tab title="Numbers only">
+    ```python
+    # Ignore potency_ratio — decide only by min/max counts
+    session.set_relationship_bounds(
+        enabled=True,
+        potency_ratio=None,
+        delimit_by_numbers=True,
+        max_followers=22668,
+        max_following=10200,
+        min_followers=400,
+        min_following=240,
+    )
+    ```
+  </Tab>
+  <Tab title="Ratio only">
+    ```python
+    # Ignore min/max numbers — decide only by ratio
+    session.set_relationship_bounds(
+        enabled=True,
+        potency_ratio=-1.5,
+        delimit_by_numbers=False,
+    )
+    ```
+  </Tab>
+  <Tab title="Ratio and numbers">
+    ```python
+    # Both ratio and min/max counts must be satisfied
+    session.set_relationship_bounds(
+        enabled=True,
+        potency_ratio=2.35,
+        delimit_by_numbers=True,
+        max_followers=10005,
+        max_following=24200,
+        min_followers=77,
+        min_following=500,
+    )
+    ```
+  </Tab>
+  <Tab title="Partial bounds">
+    ```python
+    # Only enforce max_followers and min_following
+    session.set_relationship_bounds(
+        enabled=True,
+        potency_ratio=-1.44,
+        delimit_by_numbers=True,
+        max_followers=52639,
+        max_following=None,
+        min_followers=None,
+        min_following=2240,
+    )
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## `set_delimit_liking`
+
+Skip posts that have too many or too few existing likes. Helps avoid interacting with viral content or very low-engagement posts.
+
+```python
+session.set_delimit_liking(enabled=True, max_likes=500, min_likes=7)
+```
+
+A post with more than 500 existing likes will not be liked. A post with fewer than 7 existing likes will not be liked either.
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activate or deactivate like-count delimiting.
+</ParamField>
+
+<ParamField path="max_likes" type="number">
+  Skip posts that already have more likes than this value. Set to `None` to remove the upper bound.
+</ParamField>
+
+<ParamField path="min_likes" type="number">
+  Skip posts that have fewer likes than this value. Set to `None` to remove the lower bound.
+</ParamField>
+
+---
+
+## `set_delimit_commenting`
+
+Skip posts that already have too many or too few comments, or that do not contain required words.
+
+```python
+session.set_delimit_commenting(enabled=True, max_comments=70, min_comments=5)
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  Activate or deactivate comment-count delimiting.
+</ParamField>
+
+<ParamField path="max_comments" type="number">
+  Skip posts with more existing comments than this value. Set to `None` to disable.
+</ParamField>
+
+<ParamField path="min_comments" type="number">
+  Skip posts with fewer existing comments than this value. Set to `None` to disable.
+</ParamField>
+
+<ParamField path="comments_mandatory_words" type="string[]" default="[]">
+  Only comment on posts whose description or first comment contains at least one of these words.
+
+  ```python
+  session.set_delimit_commenting(enabled=True, comments_mandatory_words=['cat', 'dog'])
+  ```
+</ParamField>
+
+---
+
+## `set_dont_unfollow_active_users`
+
+Protect followers who have recently engaged with your content. Checks your latest posts for likers and adds them to the `dont_include` list.
+
+```python
+# Prevent unfollowing users who liked any of your latest 5 posts
+session.set_dont_unfollow_active_users(enabled=True, posts=5)
+```
+
+<ParamField path="enabled" type="boolean" default="False">
+  When `True`, collects active users and adds them to the protected list.
+</ParamField>
+
+<ParamField path="posts" type="number" default="4">
+  Number of your most recent posts to check for likers.
+</ParamField>
+
+<Note>This method makes server calls to fetch post likers. The larger the value of `posts`, the more requests are made at session start.</Note>
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Session settings" icon="gear" href="/configuration/session-settings">
+    Configure the constructor, proxy, smart_run, and global session options.
+  </Card>
+  <Card title="Quota supervisor" icon="shield-check" href="/configuration/quota-supervisor">
+    Enforce hourly and daily action limits to avoid bans.
+  </Card>
+</CardGroup>

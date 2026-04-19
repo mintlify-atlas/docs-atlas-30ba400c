@@ -1,0 +1,117 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "InstaPy",
+  "projectDescription": "A Python library that automates Instagram interactions — liking, commenting, following, and unfollowing — using Selenium to simulate human browser behavior.",
+  "theme": "palm",
+  "primaryColor": "#6c6c6c",
+  "lightColor": "#1e1e1e",
+  "darkColor": "#d7d7d7",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Actions",
+            "pages": [
+              "actions/liking",
+              "actions/following",
+              "actions/unfollowing",
+              "actions/commenting",
+              "actions/stories",
+              "actions/interactions"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/session-settings",
+              "configuration/user-filters",
+              "configuration/quota-supervisor",
+              "configuration/action-delays"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/clarifai",
+              "integrations/text-analytics",
+              "integrations/telegram",
+              "integrations/docker"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/automation-scheduling",
+              "guides/avoiding-bans",
+              "guides/workspace",
+              "guides/contributing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Automated liking of posts by hashtag, location, feed, or user",
+    "Follow and unfollow users with customizable strategies",
+    "Automated commenting with randomized comment pools",
+    "Smart hashtag generation via display purposes API",
+    "Quota Supervisor to enforce hourly/daily interaction limits",
+    "Clarifai image recognition integration for content filtering",
+    "Pods support for engagement group automation",
+    "Story watching automation",
+    "Telegram bot integration for remote session control",
+    "User filtering by follower count, post count, account type, and bio keywords"
+  ],
+  "publicApiSurface": [
+    "InstaPy(username, password, headless_browser, proxy_address, ...)",
+    "smart_run(session)",
+    "set_workspace(path)",
+    "get_workspace()",
+    "session.login()",
+    "session.like_by_tags(tags, amount)",
+    "session.like_by_locations(locations, amount)",
+    "session.like_by_feed(amount)",
+    "session.follow_by_tags(tags, amount)",
+    "session.follow_by_list(followlist, times)",
+    "session.follow_user_followers(usernames, amount)",
+    "session.follow_user_following(usernames, amount)",
+    "session.follow_likers(usernames, photos_grab_amount)",
+    "session.follow_commenters(usernames, amount)",
+    "session.unfollow_users(amount, instapy_followed_enabled, nonFollowers, allFollowing)",
+    "session.interact_by_users(usernames, amount)",
+    "session.interact_by_comments(usernames, posts_amount)",
+    "session.interact_user_followers(usernames, amount)",
+    "session.story_by_tags(tags)",
+    "session.story_by_users(users)",
+    "session.join_pods(topic, engagement_mode)",
+    "session.set_do_like(enabled, percentage)",
+    "session.set_do_comment(enabled, percentage)",
+    "session.set_do_follow(enabled, percentage)",
+    "session.set_do_story(enabled, percentage)",
+    "session.set_comments(comments, media)",
+    "session.set_dont_like(tags)",
+    "session.set_dont_include(friends)",
+    "session.set_ignore_users(users)",
+    "session.set_skip_users(skip_private, skip_business, ...)",
+    "session.set_relationship_bounds(enabled, potency_ratio, min_followers, max_followers)",
+    "session.set_quota_supervisor(enabled, peak_likes_hourly, peak_follows_daily, ...)",
+    "session.set_action_delays(enabled, like, follow, unfollow)",
+    "session.set_use_clarifai(enabled, api_key, models)",
+    "session.clarifai_check_img_for(tags)",
+    "session.set_smart_hashtags(tags, limit, sort)",
+    "session.set_mandatory_language(enabled, character_set)",
+    "session.set_blacklist(enabled, campaign)",
+    "session.target_list(filepath)"
+  ]
+}
